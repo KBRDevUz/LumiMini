@@ -49,7 +49,7 @@ final class PostgresConversationStore implements ConversationRepository
             static fn (array $row): array => [
                 'role' => $row['role'],
                 'content' => $row['content'],
-                'created_at' => (new \\DateTimeImmutable($row['created_at']))->setTimezone(new \\DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s\\Z'),
+                'created_at' => (new \DateTimeImmutable($row['created_at']))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s\\Z'),
             ],
             $query->fetchAll(PDO::FETCH_ASSOC),
         );
@@ -74,7 +74,7 @@ final class PostgresConversationStore implements ConversationRepository
                 ]);
             }
             $this->database->commit();
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             if ($this->database->inTransaction()) {
                 $this->database->rollBack();
             }
