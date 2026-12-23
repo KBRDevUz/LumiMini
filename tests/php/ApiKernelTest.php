@@ -72,7 +72,7 @@ final class ApiKernelTest extends TestCase
         self::assertSame(0, $otherUser['body']['context_messages']);
     }
 
-    public function testInferenceFailureReturns503InsteadOfPersistingFakeAnswer(): void
+    public function testInferenceFailureReturns503(): void
     {
         $kernel = new ApiKernel(
             Config::fromEnvironment(),
