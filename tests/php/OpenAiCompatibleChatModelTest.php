@@ -91,4 +91,18 @@ final class OpenAiCompatibleChatModelTest extends TestCase
         $this->expectException(InferenceException::class);
         $model->generate([['role' => 'user', 'content' => 'Hello']]);
     }
+    public function testRejectsMalformedSuccessfulPayload(): void
+    {
+        $transport = new class implements HttpTransport {
+            public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
+            {
+                return ['status' => 200, 'body' => '"not-an-object"'];
+            }
+        };
+
+        $model = new OpenAiCompatibleChatModel('http://localhost:8080/v1', 'local', null, 5, $transport);
+        $this->expectException(InferenceException::class);
+        $model->generate([['role' => 'user', 'content' => 'Hello']]);
+    }
+
 }
