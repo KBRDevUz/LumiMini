@@ -83,3 +83,11 @@ The new API tests and namespace fix were committed after the previously green Ac
 ### Remaining external work
 
 A user or agent with terminal/server access must start a real compatible model server and configure the PHP host to reach it. A localhost model server on the user's PC will not be reachable from remote shared hosting without a secured network path/tunnel. The live neural response acceptance gate remains open.
+
+
+### CI debugging record
+
+- Two intermediate CI runs failed because the new API test helper classes were missing imports for `ChatModel` and `InferenceException`; the PHPUnit log showed `Interface "LumiMini\\Tests\\ChatModel" not found`.
+- Fixed the imports in `tests/php/ApiKernelTest.php` and the exception import in `php/API/ApiKernel.php`.
+- Verified commit `5b6a0973a1b495bc47134c4f29fcd48e7e430a92`: GitHub Actions passed **13 tests / 30 assertions**. Run: https://github.com/KBRDevUz/LumiMini/actions/runs/51327745103
+- Added a further multi-turn API assertion in commit `455f2fcbca4fae3bc4e99f4f978fa1f9ee4c37e8`. Its CI run is https://github.com/KBRDevUz/LumiMini/actions/runs/51327803909 and must be checked before calling the latest branch head green.
