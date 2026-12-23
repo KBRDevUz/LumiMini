@@ -24,19 +24,19 @@ $apiToken = getenv('LUMI_SMOKE_API_TOKEN');
 if (!is_string($apiUrl) || trim($apiUrl) === '') {
     fail('LUMI_SMOKE_API_URL is required.');
 }
-if (!is_string($apiToken) || strlen($apiToken) < 32) {
+if (!is_string($apiToken) || strlen($apiToken) < 32 || preg_match('/[\r\n]/', $apiToken) === 1) {
     fail('LUMI_SMOKE_API_TOKEN must be a configured 32+ character test token.');
 }
 
 $apiUrl = trim($apiUrl);
 $parts = parse_url($apiUrl);
-if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])
-    || !in_array($parts['scheme'], ['https', 'http'], true)
+$scheme = is_array($parts) && isset($parts['scheme']) ? strtolower($parts['scheme']) : '';
+$host = is_array($parts) && isset($parts['host']) ? strtolower($parts['host']) : '';
+if (!is_array($parts) || !in_array($scheme, ['https', 'http'], true)
     || !str_ends_with(rtrim($parts['path'] ?? '', '/'), '/v1/chat')) {
     fail('LUMI_SMOKE_API_URL must be an absolute URL whose path ends in /v1/chat.');
 }
-if ($parts['scheme'] !== 'https'
-    && !in_array($parts['host'], ['localhost', '127.0.0.1', '::1'], true)) {
+if ($scheme !== 'https' && !in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
     fail('HTTPS is required except for loopback local development.');
 }
 
@@ -71,7 +71,7 @@ function sendChat(string $url, string $token, string $conversationId, string $me
     $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
     $headers = $http_response_header ?? [];
     $status = 0;
-    if (isset($headers[0]) && preg_match('/\s(\d{3})\s/', $headers[0], $matches)) {
+    if (isset($headers[0]) && preg_match('/\s(\d{3})\s/', $headers[0], $matches) === 1) {
         $status = (int) $matches[1];
     }
 
@@ -105,10 +105,10 @@ function sendChat(string $url, string $token, string $conversationId, string $me
         fail('API returned an empty assistant response.');
     }
     if (($decoded['conversation_id'] ?? null) !== $conversationId) {
-        fail('API did not preserve the requested conversation_id.');
+        fail('API did not preserve the requested conversation ID.');
     }
     if (!is_int($decoded['context_messages'] ?? null)) {
-        fail('API response did not expose a valid context_messages count.');
+        fail('API response is missing a valid context_messages count.');
     }
 
     return [
@@ -127,8 +127,9 @@ $first = sendChat(
     'In two short sentences, explain why the daytime sky appears blue. Include the exact scientific phrase "Rayleigh scattering".',
 );
 
-if (!str_contains(strtolower($first['response']), 'rayleigh scattering')) {
-    fail('First model response did not include the requested scientific phrase.');
+$firstText = strtolower($first['response']);
+if (!str_contains($firstText, 'rayleigh scattering') || !str_contains($firstText, 'blue')) {
+    fail('First model response did not answer the sky-colour prompt with the requested scientific phrase.');
 }
 
 $second = sendChat(
@@ -139,13 +140,22 @@ $second = sendChat(
 );
 
 if (!str_contains(strtolower($second['response']), 'rayleigh scattering')) {
-    fail('Follow-up did not recall the prior turn; multi-turn context is not proven.');
+    fail('Follow-up did not recall the prior-turn phrase; multi-turn generation is not proven.');
+}
+if ($second['context_messages'] < 2) {
+    fail('Follow-up request did not receive the prior user/assistant exchange in context.');
+}
+if ($second['conversation_id'] !== $first['conversation_id']) {
+    fail('The API changed conversation IDs between the two turns.');
 }
 
-echo "PASS: live model response received (mode=model).\n";
-echo "PASS: response answered the novel science prompt.\n";
+echo "PASS: live API returned mode=model on both turns.\n";
+echo "PASS: first response answered the novel science prompt.\n";
 echo "PASS: follow-up recalled the prior-turn phrase.\n";
+echo "PASS: second request included at least two prior context messages.\n";
 echo 'conversation_id=' . $conversationId . "\n";
+echo 'turn_1_context_messages=' . $first['context_messages'] . "\n";
+echo 'turn_2_context_messages=' . $second['context_messages'] . "\n";
 echo 'turn_1_latency_ms=' . $first['latency_ms'] . "\n";
 echo 'turn_2_latency_ms=' . $second['latency_ms'] . "\n";
 echo "No API token or full conversation text was printed.\n";
