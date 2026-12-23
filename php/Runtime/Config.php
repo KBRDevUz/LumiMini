@@ -47,8 +47,8 @@ final class Config
         $databasePath = getenv('LUMI_DATABASE_PATH');
         $baseUrl = self::optionalString('LUMI_INFERENCE_BASE_URL');
         $model = self::optionalString('LUMI_INFERENCE_MODEL');
-        if ($baseUrl !== null && $model === null) {
-            throw new RuntimeException('LUMI_INFERENCE_MODEL is required when inference is configured.');
+        if (($baseUrl === null) !== ($model === null)) {
+            throw new RuntimeException('LUMI_INFERENCE_BASE_URL and LUMI_INFERENCE_MODEL must be configured together.');
         }
         if ($baseUrl !== null) {
             $urlParts = parse_url($baseUrl);
