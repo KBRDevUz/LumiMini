@@ -1,0 +1,93 @@
+name: Live model inference smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/real-inference-phase2
+    paths:
+      - .github/workflows/live-inference-smoke.yml
+      - scripts/live-inference-smoke.php
+
+jobs:
+  live-inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LUMI_DATABASE_PATH: /tmp/lumi-live-smoke.sqlite
+      LUMI_INFERENCE_BASE_URL: http://127.0.0.1:8080/v1
+      LUMI_INFERENCE_TIMEOUT_SECONDS: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite
+          coverage: none
+
+      - name: Install PHP dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Create ephemeral API token
+        shell: bash
+        run: |
+          token="$(openssl rand -hex 32)"
+          echo "LUMI_SMOKE_API_TOKEN=$token" >> "$GITHUB_ENV"
+          echo "LUMI_API_TOKENS=[{\"token\":\"$token\",\"user_id\":\"smoke-user\"}]" >> "$GITHUB_ENV"
+
+      - name: Start self-hosted GGUF model with llama.cpp
+        run: |
+          docker run -d --name lumi-llama \
+            -p 8080:8080 \
+            ghcr.io/ggml-org/llama.cpp:server \
+            -hf Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M \
+            --host 0.0.0.0 --port 8080 -c 2048 -n 128
+
+      - name: Wait for model and discover its ID
+        shell: bash
+        run: |
+          ready=0
+          for attempt in $(seq 1 240); do
+            running="$(docker inspect --format='{{.State.Running}}' lumi-llama 2>/dev/null || echo false)"
+            if [ "$running" != "true" ]; then
+              docker logs lumi-llama || true
+              echo "llama.cpp container exited before becoming ready."
+              exit 1
+            fi
+            if curl --silent --show-error --max-time 3 --fail http://127.0.0.1:8080/health >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            if [ $((attempt % 12)) -eq 0 ]; then
+              echo "Still waiting for model load (attempt $attempt)..."
+              docker logs --tail=25 lumi-llama || true
+            fi
+            sleep 5
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs lumi-llama
+            echo "llama.cpp model did not become ready within 20 minutes."
+            exit 1
+          fi
+
+          model_id="$(curl --silent --fail http://127.0.0.1:8080/v1/models | jq -r '.data[0].id // empty')"
+          if [ -z "$model_id" ]; then
+            docker logs lumi-llama
+            echo "Could not discover the loaded model ID."
+            exit 1
+          fi
+          echo "LUMI_INFERENCE_MODEL=$model_id" >> "$GITHUB_ENV"
+          echo "Loaded model: $model_id"
+
+      - name: Send a real question through Lumi Mini PHP API
+        run: php scripts/live-inference-smoke.php
+
+      - name: Print inference server logs
+        if: always()
+        run: docker logs lumi-llama || true
+
+      - name: Stop inference server
+        if: always()
+        run: docker rm -f lumi-llama || true

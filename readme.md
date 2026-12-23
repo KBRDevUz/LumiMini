@@ -301,7 +301,7 @@ The final architecture must remain modular, portable and independent of any sing
 
 ## Phase 1 implementation
 
-The PHP-to-Python inference foundation and its current capability limits are documented in docs/phase-1-status.md, docs/api/http-api.md, and rebuild/. A real GGUF model file and separately deployed inference host are still required before Lumi Mini can produce genuine model-generated answers. The master specification remains the target architecture; it is not a claim that every planned module has been completed.
+Two self-hosted inference transports are supported: preferred direct PHP -> llama.cpp OpenAI-compatible server -> GGUF, and optional PHP -> Python FastAPI -> llama-cpp-python -> GGUF. Both implement the same InferenceProvider interface. Configure LUMI_INFERENCE_BASE_URL and LUMI_INFERENCE_MODEL together to select direct inference; otherwise the existing Python provider is used. A real GGUF model returned 42 through the PHP API in GitHub Actions run https://github.com/KBRDevUz/LumiMini/actions/runs/51328189282. This proves CI inference only; production inference is not deployed. Third-party base weights are not Lumi-trained or owned weights. See docs/development/REAL-INFERENCE.md, inference/llama.cpp/README.md, and rebuild/HANDOFF.md.
 
 ## License
 
