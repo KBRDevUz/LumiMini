@@ -20,9 +20,10 @@ On `rebuild/real-inference-handoff`, `php/Runtime/StreamHttpTransport.php` was h
 
 ## Validation actually performed
 
-- PHP syntax check for the updated transport: PASS on PHP 8.4.24.
+- PHP syntax check for the corrected transport: PASS on PHP 8.4.24 in the ChatGPT container.
+- GitHub Actions matrix was added for PHP 8.2/8.3/8.4. Its first run caught a namespace syntax error; that error was corrected. A fresh run on the corrected source has not yet been observed. A manual `workflow_dispatch` trigger is available.
 - Composer validation / dependency installation: NOT RUN — Composer is not installed in the available execution environment.
-- PHPUnit: NOT RUN — Composer/PHPUnit are unavailable.
+- PHPUnit: an existing workflow run on the earlier commit passed 11 tests / 28 assertions (PHPUnit 11.5.58). This does not validate the corrected transport commit. A fresh run is still required.
 - SQLite integration tests: NOT RUN — `pdo_sqlite` is not installed in the available PHP runtime.
 - Live model inference: NOT RUN — no endpoint URL, model identifier or credentials were provided.
 
