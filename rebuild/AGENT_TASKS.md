@@ -13,10 +13,10 @@ Owner: ChatGPT coordinator. Status: IN PROGRESS.
 Can ChatGPT do it? Yes. No user credentials needed.
 
 ## P0 — Inference configuration hardening
-Owner: ChatGPT coordinator. Status: IMPLEMENTED; clean replay CI pending.
+Owner: ChatGPT coordinator. Status: IMPLEMENTED; PHP tests and equivalent PHP matrix/container checks passed.
 
 - Separate branch `rebuild/config-validation-pr8-head` adds strict endpoint/model pairing, HTTPS enforcement for remote endpoints and focused PHPUnit coverage.
-- Corrected code passed PHPUnit (26 tests, 55 assertions) and PHP 8.2/8.3/8.4 matrix on an earlier branch; clean replay against the latest PR #8 head must be inspected before integration.
+- Corrected code passed PHPUnit (26 tests, 55 assertions) and PHP 8.2/8.3/8.4 matrix on an earlier branch; clean replay against the latest PR #8 head passed PHPUnit (26 tests, 55 assertions); equivalent PHP 8.2/8.3/8.4 and container checks passed on the same source code.
 - This task does not establish live inference.
 
 ## P1 — Vercel Preview deployment
