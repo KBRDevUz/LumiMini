@@ -36,7 +36,33 @@ Verify:
 - Non-2xx, invalid JSON, missing/empty content, oversized response and transport failure raise inference errors.
 - HTTP response reads remain bounded.
 
-## 4. Docker / Vercel checks
+## 4. Assistant behavior and response quality
+
+The default system prompt must require:
+- Matching the user's language and writing system, including Uzbek Latin/Cyrillic.
+- Using supplied multi-turn history and respecting corrections.
+- Direct, useful answers with an appropriate level of detail.
+- A single focused clarification only when essential information is missing.
+- Honest disclosure of uncertainty and unavailable tools; no invented searches, actions or citations.
+- Private reasoning without exposing chain-of-thought.
+
+tests/php/SystemPromptTest.php checks this prompt contract. These unit tests validate prompt configuration, not the model's actual behavior.
+
+For actual behavior, scripts/live-quality-eval.php sends real HTTP requests to the configured model:
+- Uzbek Latin explanation with a required phrase and a two-sentence limit.
+- Exact arithmetic (17 × 19 = 323).
+- A recommendation request with missing constraints, which should trigger clarification.
+- A two-turn memory check using a unique code.
+
+Run with the same private environment variables as the live smoke test:
+
+    LUMI_SMOKE_API_URL='https://your-preview.example/v1/chat' \
+    LUMI_SMOKE_API_TOKEN='[private test token]' \
+    php scripts/live-quality-eval.php
+
+A live quality PASS requires every scenario to pass with mode=model. PHPUnit mocks are not accepted as proof of model quality. These checks are regression gates, not a claim that one model can reproduce another model exactly.
+
+## 5. Docker / Vercel checks
 
     docker build -t lumi-mini .
     docker run --rm -p 8080:80 --env-file .env lumi-mini
@@ -47,12 +73,13 @@ Then test authenticated POST /v1/chat with a disposable PostgreSQL database.
 Vercel Preview acceptance:
 - Container preset selected and Dockerfile detected.
 - Container listens on configured PORT.
-- GET /health returns 200 without claiming database readiness.\n- GET /ready returns 200 only after database initialization and SELECT 1.
+- GET /health returns 200 without claiming database readiness.
+- GET /ready returns 200 only after database initialization and SELECT 1.
 - Missing LUMI_DATABASE_DSN fails closed on Vercel.
 - Valid PostgreSQL credentials initialize schema and preserve history across instances/redeploys.
 - Secrets are configured only in Vercel settings, never committed.
 
-## 5. Live inference acceptance
+## 6. Live inference acceptance
 
 Use a real compatible endpoint and valid model ID. Send a novel question:
 
@@ -68,11 +95,11 @@ Pass only if:
 
 Record timestamp, model ID, status, mode, latency and a redacted excerpt. Never record API keys or private user content.
 
-## 6. Failure behavior
+## 7. Failure behavior
 
 Temporarily make the inference endpoint unavailable. The API must return a controlled error, log a sanitized diagnostic and avoid persisting a fabricated assistant response.
 
-## 7. Definition of done
+## 8. Definition of done
 
 Do not mark production-ready until all are true:
 - Composer validation passes.
@@ -80,6 +107,6 @@ Do not mark production-ready until all are true:
 - Docker image builds and starts locally.
 - Vercel Preview passes health and authenticated API checks.
 - Persistent database history and tenant isolation pass.
-- Live model response passes with mode=model.
+- Live model response and live response-quality evaluation pass with mode=model.
 - Multi-turn and failure-path tests pass.
 - Deployment secrets, backups, retention and monitoring are documented.

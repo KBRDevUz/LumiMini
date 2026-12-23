@@ -6,6 +6,7 @@ on:
       - main
       - "rebuild/**"
       - "feature/**"
+      - "agent/**"
   pull_request:
     branches:
       - main

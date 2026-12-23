@@ -11,7 +11,7 @@ final class Orchestrator
     public function __construct(
         private readonly IntentRouter $router,
         private readonly ?ChatModel $model = null,
-        private readonly string $systemPrompt = 'You are Lumi Mini, a helpful conversational assistant. Answer accurately and directly.',
+        private readonly string $systemPrompt = SystemPrompt::DEFAULT,
     ) {
     }
 
