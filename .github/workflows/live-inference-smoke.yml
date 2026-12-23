@@ -1,6 +1,9 @@
 name: Lumi Mini live inference smoke test
 
 on:
+  push:
+    branches:
+      - "rebuild/**"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +27,22 @@ jobs:
       - name: Check smoke-test syntax
         run: php -l scripts/live-inference-smoke.php
 
+      - name: Check whether live endpoint secrets are configured
+        id: preflight
+        env:
+          LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -n "$LUMI_SMOKE_API_URL" && -n "$LUMI_SMOKE_API_TOKEN" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Live inference skipped: configure LUMI_SMOKE_API_URL and LUMI_SMOKE_API_TOKEN repository secrets."
+          fi
+
       - name: Call deployed Lumi Mini API and verify real model mode
+        if: steps.preflight.outputs.configured == 'true'
         env:
           LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
           LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
