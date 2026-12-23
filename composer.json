@@ -2,6 +2,7 @@
   "name": "lumi-mini/core",
   "description": "A lightweight PHP-first conversational engine for Vercel and self-hosted deployments.",
   "type": "project",
+  "license": "proprietary",
   "require": {
     "php": ">=8.2",
     "ext-json": "*",
