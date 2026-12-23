@@ -105,4 +105,18 @@ final class OpenAiCompatibleChatModelTest extends TestCase
         $model->generate([['role' => 'user', 'content' => 'Hello']]);
     }
 
+    public function testRejectsOversizedInferenceResponse(): void
+    {
+        $transport = new class implements HttpTransport {
+            public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
+            {
+                return ['status' => 200, 'body' => str_repeat('x', 65537)];
+            }
+        };
+
+        $model = new OpenAiCompatibleChatModel('http://localhost:8080/v1', 'local', null, 5, $transport);
+        $this->expectException(InferenceException::class);
+        $model->generate([['role' => 'user', 'content' => 'Hello']]);
+    }
+
 }
