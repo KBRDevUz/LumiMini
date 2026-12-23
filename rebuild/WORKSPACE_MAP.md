@@ -54,7 +54,7 @@ No other active agent has submitted a verified workspace report. Do not list an 
 
 ## Branch divergence warning
 
-GitHub compare currently reports rebuild/real-inference-handoff diverged from feature/real-inference-phase2: 84 commits ahead and 40 behind (at the latest checked comparison). Do not merge the two branches blindly. Review the complete diff and choose an explicit merge/rebase strategy first.
+GitHub compare currently reports rebuild/real-inference-handoff diverged from feature/real-inference-phase2: 92 commits ahead and 40 behind (at the latest checked comparison). Do not merge the two branches blindly. Review the complete diff and choose an explicit merge/rebase strategy first.
 
 ## Evidence standard
 
