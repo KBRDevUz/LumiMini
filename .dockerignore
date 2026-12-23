@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+vendor
+var
+tests
+docs
+rebuild
+python
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
