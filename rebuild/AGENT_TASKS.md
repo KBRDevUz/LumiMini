@@ -58,3 +58,8 @@ Status: IMPLEMENTED ON `agent/chatgpt-live-inference-smoke-v2`; waiting for CI a
 - Added syntax-only pull-request validation; live requests remain gated to configured pushes or manual dispatch.
 - Exact model identity still requires redacted inference-provider/server logs.
 - Live inference remains BLOCKED until the owner configures the dedicated test URL/token and the deployed application has a real inference endpoint.
+
+### Latest validation
+
+- Smoke-test PHP syntax: PASS in GitHub Actions run 51334254085.
+- Live HTTP acceptance: SKIPPED because `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN` secrets were not configured. This remains blocked, not passed.
