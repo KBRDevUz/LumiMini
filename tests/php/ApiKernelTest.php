@@ -71,12 +71,17 @@ final class ApiKernelTest extends TestCase
             new ContextBuilder(),
         );
 
-        $result = $this->request($this->tokenA, 'model-chat', 'Give me a useful answer.');
+        $first = $this->request($this->tokenA, 'model-chat', 'Give me a useful answer.');
+        $second = $this->request($this->tokenA, 'model-chat', 'Can you expand on that?');
 
-        self::assertSame(200, $result['status']);
-        self::assertSame('openai_compatible', $result['body']['mode']);
-        self::assertSame('This answer came from the configured model.', $result['body']['response']);
+        self::assertSame(200, $first['status']);
+        self::assertSame('openai_compatible', $first['body']['mode']);
+        self::assertSame('This answer came from the configured model.', $first['body']['response']);
+        self::assertSame(200, $second['status']);
+        self::assertSame(2, $second['body']['context_messages']);
         self::assertSame('Give me a useful answer.', $model->messages[1]['content']);
+        self::assertSame('This answer came from the configured model.', $model->messages[2]['content']);
+        self::assertSame('Can you expand on that?', $model->messages[3]['content']);
     }
 
     public function testInferenceFailureReturns503InsteadOfFakeSuccess(): void
