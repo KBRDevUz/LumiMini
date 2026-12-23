@@ -42,7 +42,7 @@ jobs:
 
       - name: Check PHP syntax
         run: |
-          find php public tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          find php public tests scripts -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Run PHPUnit
         run: composer test
