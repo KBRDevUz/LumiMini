@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LumiMini\API;
 
+use LumiMini\Cognitive\InferenceException;
 use LumiMini\Cognitive\Orchestrator;
 use LumiMini\Context\ContextBuilder;
 use LumiMini\Memory\ConversationStore;
