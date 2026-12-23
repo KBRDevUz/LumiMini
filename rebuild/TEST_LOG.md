@@ -5,7 +5,7 @@
 | Check | Commit | Result | Evidence |
 |---|---|---|---|
 | PHP 8.2/8.3/8.4 Composer validation, install, syntax and PHPUnit | d99f013347cf9eaabc599b134840592e93d0147c | PASS | GitHub Actions run 51328308281; all three matrix jobs succeeded |
-| PostgreSQL adapter integration tests | run 51328387782 | FAIL before PHPUnit | `composer validate --strict` failed because composer.json had no license field; PHPUnit was skipped. Added `\"license\": \"proprietary\"` in commit `29b0c957a0024bb9d06b7be2f96a9e8fe2582a1e`; fresh PostgreSQL workflow still required |
+| PostgreSQL-enabled PHP tests | run 51328615273 on commit `29b0c957a0024bb9d06b7be2f96a9e8fe2582a1e` | PASS | `composer validate --no-check-publish` and PHPUnit completed; PHPUnit 11.5.58: 17 tests, 41 assertions. Includes the PostgreSQL workflow. |
 | PHP syntax and PHPUnit matrix | d99f013347cf9eaabc599b134840592e93d0147c | PASS | Run 51328308281: PHP 8.2, 8.3 and 8.4 all passed Composer validation, install, syntax and PHPUnit. This predates later adapter-test additions and the composer license fix |
 | Docker image build | latest branch changes | NOT RUN | Docker daemon unavailable in coordinator environment |
 | Vercel Preview deployment | latest branch changes | NOT RUN | Project authorization/configuration unavailable |
@@ -37,3 +37,13 @@ The passing matrix validates the implementation as of its recorded commit only. 
 - Four adapter test cases were added after the passing matrix: oversized body, invalid JSON, sanitized transport exception, and no Authorization header without API key. PHPUnit for these new cases is pending.
 - Added `license: proprietary` to `composer.json` because the repository's LICENSE is a proprietary source-visible license and `composer validate --strict` failed without the metadata. The PostgreSQL workflow must be rerun after this fix.
 - No Docker build, Vercel Preview, or live inference was run by this session.
+
+
+## Latest run after Composer license fix
+
+- Commit: `29b0c957a0024bb9d06b7be2f96a9e8fe2582a1e`.
+- PostgreSQL-enabled **PHP tests** workflow: run `51328615273` — SUCCESS.
+- PHPUnit: `OK (17 tests, 41 assertions)`.
+- This run includes the PostgreSQL-backed test suite and the four new inference adapter cases.
+- New PHP 8.2/8.3/8.4 matrix plus FrankenPHP build workflow: run `51328615192` was still queued when last checked; result pending.
+- Vercel commit status currently reports a build rate-limit failure; no successful Vercel Preview has been confirmed.
