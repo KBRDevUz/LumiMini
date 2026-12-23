@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LumiMini\API;
 
+use LumiMini\Cognitive\InferenceException;
 use LumiMini\Cognitive\Orchestrator;
 use LumiMini\Context\ContextBuilder;
 use LumiMini\Memory\ConversationStore;
@@ -57,7 +58,7 @@ final class ApiKernel
             $history = $this->contextBuilder->build(
                 $this->conversations->recent($userId, $conversationId, $this->config->contextMessageLimit)
             );
-            $result = $this->orchestrator->respond($message);
+            $result = $this->orchestrator->respond($message, $history);
             $response = $this->policy->validateOutput($result['response']);
             $this->conversations->appendExchange($userId, $conversationId, $message, $response);
 
@@ -75,6 +76,9 @@ final class ApiKernel
             return ['status' => 400, 'body' => ['error' => 'invalid_json']];
         } catch (\InvalidArgumentException $error) {
             return ['status' => 422, 'body' => ['error' => 'invalid_request', 'message' => $error->getMessage()]];
+        } catch (InferenceException $error) {
+            error_log('Lumi Mini inference unavailable: ' . $error->getMessage());
+            return ['status' => 503, 'body' => ['error' => 'inference_unavailable']];
         } catch (Throwable $error) {
             error_log('Lumi Mini request failed: ' . $error::class);
             return ['status' => 500, 'body' => ['error' => 'internal_error']];
