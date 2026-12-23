@@ -1,83 +1,76 @@
-# Vercel deployment decision
+# Vercel deployment status and decision
 
-## Decision
+## Intended topology
 
 Use Vercel for the PHP HTTP application only. Keep model inference behind the existing OpenAI-compatible HTTP boundary and run it on a separate inference host/provider.
-
-Do not put GGUF weights or a persistent `llama.cpp` process inside a normal Vercel Function. A request-driven function/container can scale down when idle and has function resource/duration limits; a model process with large weights and long-lived memory is a poor fit. A Vercel Python Function is not equivalent to a persistent model server.
-
-## Verified platform facts (2026-12-23)
-
-- Vercel's official runtime list includes Node.js, Python, Bun (beta), Rust (beta), Go (beta), Ruby and Edge; PHP is not listed as an official source runtime.
-- Vercel documents PHP deployment using a Dockerfile and FrankenPHP on its Container Runtime.
-- The Container Runtime is documented as beta and uses Vercel Functions / Fluid compute. The container must serve HTTP on port 80 or the configured `PORT`.
-- Vercel container instances scale down when idle. Instance-local files are not durable or shared across instances; persistent data belongs in an external database/object store.
-- The old `vercel-php` custom runtime is community-maintained, not official; its repository is archived. Prefer the documented Docker/FrankenPHP path rather than depending on that runtime.
-
-References:
-- https://vercel.com/docs/functions/runtimes
-- https://vercel.com/kb/guide/deploy-php-on-vercel-with-docker
-- https://vercel.com/kb/guide/docker
-- https://github.com/vercel-community/php
-
-## Lumi Mini blockers before production deployment
-
-The current source requires PHP >= 8.2, `pdo_sqlite`, and stores conversations in a local SQLite file (default `var/lumi.sqlite`). This is not production-safe on Vercel Container Runtime because instance filesystem data is temporary and instances are not guaranteed to share the same local file.
-
-Before production:
-1. Choose a managed external database with durable storage (PostgreSQL is the preferred migration target).
-2. Implement a database abstraction / PostgreSQL-backed `ConversationStore`; do not simply point SQLite at a Vercel container filesystem.
-3. Update Composer requirements and Docker image extensions for the chosen database driver.
-4. Add integration tests for migrations, concurrent writes, history retrieval and per-user isolation.
-5. Configure Vercel environment variables for API token mappings, database connection, inference base URL/model/API key and timeout. Keep secrets out of Git and image layers.
-6. Deploy a preview, verify `GET /health`, then verify authenticated `POST /v1/chat` and confirm the response reports `mode: model` for a real model answer.
-
-The existing code has no Postgres adapter or migration yet. Do not claim a persistent Vercel deployment is ready until this work is complete.
-
-## Recommended topology
 
 ```text
 Client
   |
   v
-Vercel Container Function (PHP + FrankenPHP)
+Vercel Container (FrankenPHP + PHP)
   |                         |
   |                         +--> Managed PostgreSQL
   |
   +--> HTTPS OpenAI-compatible inference endpoint
            |
-           +--> Separate model host / provider (GGUF + llama.cpp if self-hosted)
+           +--> Separate model host/provider
 ```
 
-The inference endpoint must be reachable from Vercel over HTTPS and protected by a secret. Keep request timeouts bounded. Never expose the model server directly to browsers.
+Do not put large GGUF weights or a persistent `llama.cpp` model process inside a normal request-driven PHP container. The application container may scale down; model serving and durable data should be separate services.
 
-## Deployment implementation notes
+## Code now present on this branch
 
-The official Vercel PHP guide uses:
-- Root `Dockerfile`
-- `Caddyfile` with `php_server`
-- FrankenPHP PHP image
-- Port 80 (or `PORT`)
-- Environment variables configured in Vercel Project Settings
+- `Dockerfile`: FrankenPHP PHP 8.4 container, installs `pdo_pgsql`, installs Composer production dependencies and copies app files.
+- `Caddyfile`: web server configuration for FrankenPHP.
+- `vercel.json`: selects Vercel's container framework.
+- `PostgresConversationStore`: PostgreSQL repository implementation.
+- `ConversationRepository`: storage abstraction used by the API kernel.
+- `public/index.php`: selects PostgreSQL when `LUMI_DATABASE_DSN` is set to a `pgsql:` DSN. On Vercel, it fails closed if that DSN is missing instead of falling back to ephemeral SQLite.
+- `OpenAiCompatibleChatModel`: separate HTTP client for a configured inference endpoint.
 
-Do not copy a generic sample Dockerfile without adapting it to Lumi Mini. The image must install the exact PDO driver selected for the database and copy the actual project files/vendor dependencies. If a project framework preset is detected, select the Container preset as documented by Vercel.
+These files have been inspected in source. Their existence is not proof of a successful Docker build or production deployment.
 
-Local validation before deployment:
-- Build the Docker image.
-- Run the image locally and confirm it binds to port 80.
-- Test `GET /health`.
-- Test API requests against a disposable external database.
-- Confirm container restarts do not erase conversation history.
+## Required Vercel environment variables
 
-## Current status
+Configure them in Vercel Project Settings, not in Git:
 
-- Vercel selected for PHP application hosting: YES (user decision).
-- Vercel PHP Docker deployment files committed: NO.
-- Persistent database migration: NOT IMPLEMENTED.
+- `LUMI_API_TOKENS`: JSON array mapping long random bearer tokens to internal user IDs.
+- `LUMI_DATABASE_DSN`: PostgreSQL PDO DSN, e.g. `pgsql:host=...;port=5432;dbname=...`.
+- `LUMI_DATABASE_USER`
+- `LUMI_DATABASE_PASSWORD`
+- `LUMI_INFERENCE_BASE_URL`
+- `LUMI_INFERENCE_MODEL`
+- `LUMI_INFERENCE_API_KEY` if required by the inference endpoint.
+- `LUMI_INFERENCE_TIMEOUT_SECONDS` as appropriate.
+
+Never commit credentials, paste them into public issues, or bake them into Docker image layers.
+
+## Remaining deployment validation
+
+1. Confirm the Vercel project uses the Container framework and builds the root Dockerfile.
+2. Build the Docker image locally or in CI; record the exact result.
+3. Confirm the container listens on the configured port and `GET /health` succeeds.
+4. Confirm the configured PDO PostgreSQL driver is present.
+5. Confirm the PostgreSQL service is reachable over TLS/private networking as supported by the provider.
+6. Verify table creation, insert/read ordering, transactional exchange persistence and per-user isolation.
+7. Restart/redeploy the app and verify history remains in PostgreSQL.
+8. Configure a real inference endpoint and verify authenticated `POST /v1/chat` returns `mode: model` and a meaningful answer.
+9. Verify inference failure returns controlled `503` and does not save fabricated assistant text.
+
+## Current verified status
+
+- Dockerfile, Caddyfile and Vercel config exist in this branch: YES.
+- PostgreSQL repository implementation exists: YES.
+- PostgreSQL repository integration tests exist: YES.
+- A prior GitHub Actions PHP test workflow passed 11 tests / 28 assertions on an earlier commit; check fresh CI after latest changes.
+- Docker image build on the current branch: NOT VERIFIED.
+- Live Vercel deployment: NOT VERIFIED.
+- Durable production PostgreSQL service configured: NOT VERIFIED.
 - Inference endpoint configured: NO.
 - Live neural response verified: NO.
 - Production deployment ready: NO.
 
 ## Next concrete task
 
-Implement a PostgreSQL-backed conversation store behind the current storage contract, add migration and integration tests, then create the FrankenPHP Docker deployment files and verify them locally. After that, connect a real OpenAI-compatible inference endpoint and pass the live acceptance tests in [TEST_PLAN.md](TEST_PLAN.md).
+Run the current GitHub Actions workflow and a Docker build. Then deploy a preview with managed PostgreSQL. Only after persistence and API checks pass should the team connect the model endpoint and run the live acceptance tests in [TEST_PLAN.md](TEST_PLAN.md).
