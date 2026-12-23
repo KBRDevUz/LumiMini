@@ -1,8 +1,7 @@
 # Current rebuild status
 
 Date: 2026-12-23  
-Branch: `feature/real-inference-phase2`  
-Verified code commit: `3581a69ed82b576af636d4b5ebb5fd58bb617937`
+Branch: `feature/real-inference-phase2`
 
 ## Completed in code
 
@@ -19,40 +18,49 @@ Verified code commit: `3581a69ed82b576af636d4b5ebb5fd58bb617937`
 - [x] Return `503 inference_unavailable` if configured inference fails.
 - [x] Reject failed, empty, malformed, and oversized model responses.
 - [x] Add adapter, orchestration, API outage, and validation tests.
+- [x] Add a live inference smoke workflow using a real GGUF model.
+- [x] Record first real model answer through the PHP API: `42`.
 - [x] Document self-hosted llama.cpp/GGUF deployment.
 - [x] Create handoff, strict agent rules, and parallel-branch coordination notes.
 
-## CI
+## CI and live inference evidence
 
-**Latest code test run passed.**
-- Workflow: [GitHub Actions run 51327884136](https://github.com/KBRDevUz/LumiMini/actions/runs/51327884136)
-- Commit: `3581a69ed82b576af636d4b5ebb5fd58bb617937`
-- Runtime: PHP 8.2.37
-- PHPUnit: 11.5.58
-- Result: **14 tests, 32 assertions — PASS**
+**PHP unit tests**
+- [GitHub Actions run 51327884136](https://github.com/KBRDevUz/LumiMini/actions/runs/51327884136)
+- PHP 8.2.37 / PHPUnit 11.5.58
+- **14 tests, 32 assertions — PASS**
 
-This run tests the PHP adapter with fake HTTP transport and a fake model failure. It does not contact a live model.
+**Real model inference**
+- [GitHub Actions run 51328189282](https://github.com/KBRDevUz/LumiMini/actions/runs/51328189282)
+- Runtime: official llama.cpp server Docker image.
+- Model: `Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M`.
+- Prompt: `What is 19 + 23? Reply with only the number.`
+- PHP API returned `mode: model`.
+- Actual model response: **42**.
+- **PASS — real GGUF inference, not a mock.**
+
+The model ran on an ephemeral GitHub Actions runner. This proves the PHP adapter can talk to a real self-hosted model server; it does not prove the user's production host has been configured.
 
 ## Parallel branches found
 
-- [PR #2 — FastAPI + llama-cpp-python local GGUF service](https://github.com/KBRDevUz/LumiMini/pull/2): PHP 6 tests / 12 assertions and Python 4 tests passed.
-- [PR #3 — this direct PHP-to-llama.cpp adapter](https://github.com/KBRDevUz/LumiMini/pull/3): 14 tests / 32 assertions passed.
-- [PR #4 — alternate PHP OpenAI-compatible provider](https://github.com/KBRDevUz/LumiMini/pull/4): 11 tests / 24 assertions passed.
+- [PR #2 — FastAPI + llama-cpp-python local GGUF service](https://github.com/KBRDevUz/LumiMini/pull/2): PHP 6 tests / 12 assertions and Python 4 tests passed; no live model test recorded.
+- [PR #3 — this direct PHP-to-llama.cpp adapter](https://github.com/KBRDevUz/LumiMini/pull/3): 14 tests / 32 assertions and one live model test passed.
+- [PR #4 — alternate PHP OpenAI-compatible provider](https://github.com/KBRDevUz/LumiMini/pull/4): 11 tests / 24 assertions passed; no live model test recorded.
 - [PR #5 — documentation-only handoff](https://github.com/KBRDevUz/LumiMini/pull/5).
 
 Read [PARALLEL-BRANCHES.md](PARALLEL-BRANCHES.md) before merging. These branches overlap; do not merge all four without reconciling duplicate PHP adapters and configuration names.
 
 ## Still pending
 
+- [ ] Confirm the new multi-turn live smoke test passes (same conversation ID; follow-up should recall 42).
 - [ ] Owner selects one inference topology: PHP → native llama.cpp server, or PHP → Python FastAPI → llama-cpp-python.
-- [ ] Select a GGUF model and verify its license, quantization, size, and language quality.
+- [ ] Select the production GGUF model and verify its license, quantization, size, and Uzbek-language quality.
 - [ ] Deploy the inference runtime on a separate host with sufficient RAM/VRAM.
 - [ ] Configure private endpoint and credentials in hosting environment.
-- [ ] Verify live generated answer through authenticated `POST /v1/chat`.
-- [ ] Verify multi-turn context with live model.
-- [ ] Verify inference outage returns 503.
-- [ ] Record actual live test result.
+- [ ] Verify live generated answer through the production authenticated `POST /v1/chat`.
+- [ ] Verify inference outage returns 503 in deployment.
+- [ ] Record actual production live test result.
 
 ## Truthful status
 
-Lumi Mini now has a tested PHP model-inference adapter and self-hosting instructions. It does not yet have a selected/deployed GGUF model or live inference endpoint. Do not call the project fully AI-functional until the live checks pass.
+Lumi Mini has now generated a real answer from a self-hosted GGUF model through its PHP API in GitHub Actions. Production inference is not yet deployed. The current Qwen base weights are not trained by Lumi; a future Lumi-owned fine-tune/training effort is separate.
