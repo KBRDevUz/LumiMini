@@ -68,7 +68,7 @@ Do not expose the inference endpoint directly to browsers. Require HTTPS and aut
 4. Create managed PostgreSQL and set DSN/user/password secrets.
 5. Set LUMI_API_TOKENS using a fresh random token; never reuse test values.
 6. Deploy a Preview.
-7. Check deployment logs and /health.
+7. Check deployment logs, /health (liveness) and /ready (database readiness).
 8. Send an authenticated test request; confirm history persists.
 9. Configure a compatible inference endpoint and model ID.
 10. Run live acceptance in TEST_PLAN.md.
