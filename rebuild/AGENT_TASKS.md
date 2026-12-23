@@ -48,3 +48,13 @@ Specify database backups, retention/deletion, token rotation, log redaction, rat
 ## Definition of done
 
 A task is DONE only with a commit SHA, reproducible commands, exit codes and test evidence. Live inference is not complete until a real model response is inspected and recorded in redacted form.
+
+## ChatGPT QA contribution — live inference probe
+
+Status: IMPLEMENTED ON `agent/chatgpt-live-inference-smoke-v2`; waiting for CI and owner-provided live endpoint secrets.
+
+- Hardened the existing smoke script without creating a competing implementation.
+- Verified stable conversation identity and context count in the multi-turn acceptance contract.
+- Added syntax-only pull-request validation; live requests remain gated to configured pushes or manual dispatch.
+- Exact model identity still requires redacted inference-provider/server logs.
+- Live inference remains BLOCKED until the owner configures the dedicated test URL/token and the deployed application has a real inference endpoint.
