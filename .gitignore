@@ -9,3 +9,11 @@
 *.sqlite-wal
 *.log
 .phpunit.cache/
+
+# Python runtime, caches, and local model artifacts
+python/.venv/
+python/__pycache__/
+python/**/__pycache__/
+.pytest_cache/
+*.py[cod]
+*.gguf
