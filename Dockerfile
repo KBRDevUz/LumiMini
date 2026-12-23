@@ -1,16 +1,25 @@
-FROM dunglas/frankenphp:1-php8.3
+FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
-RUN install-php-extensions pdo_pgsql
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && install-php-extensions pdo_pgsql
 
 WORKDIR /app
 
+FROM base AS dependencies
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-COPY composer.json composer.lock* ./
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+COPY composer.json ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
-COPY . .
+FROM base AS runtime
 
-ENV SERVER_NAME=:80
+COPY --from=dependencies /app/vendor ./vendor
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY composer.json ./
+COPY php ./php
+COPY public ./public
+
+ENV PORT=80
 EXPOSE 80
 
-CMD ["frankenphp", "php-server", "--listen", ":80", "--root", "/app/public"]
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
