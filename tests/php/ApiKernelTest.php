@@ -6,6 +6,7 @@ namespace LumiMini\Tests;
 
 use LumiMini\API\ApiKernel;
 use LumiMini\Cognitive\Orchestrator;
+use LumiMini\Inference\InferenceProvider;
 use LumiMini\Context\ContextBuilder;
 use LumiMini\Memory\ConversationStore;
 use LumiMini\Router\IntentRouter;
