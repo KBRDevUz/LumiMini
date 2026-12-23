@@ -14,3 +14,8 @@ Read HANDOFF.md, AGENT_RULES.md, STATUS.md, and PARALLEL-BRANCHES.md before chan
 - Configured inference failure returns 503; never silently fall back to fake answers.
 - Keep secrets and weights out of Git.
 - Test real inference, context, outage behavior, and actual deployment separately.
+
+
+## Persistence and deployment
+
+The application now supports SQLite for local/single-instance use and PostgreSQL for durable multi-instance/container deployments. See [POSTGRES-DEPLOYMENT.md](POSTGRES-DEPLOYMENT.md). The Dockerfile and Caddyfile provide a PHP container build; CI validates the image and PostgreSQL integration tests. This is not evidence that a Vercel project or production database has been configured.
