@@ -3,17 +3,22 @@
 This directory is the handoff area for the real-inference rebuild. Read these files in order:
 
 1. [PROJECT_STATUS.md](PROJECT_STATUS.md) — verified current state and known gaps.
-2. [ARCHITECTURE.md](ARCHITECTURE.md) — current PHP core and inference boundary.
-3. [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) — Vercel hosting decision, verified platform constraints and production blockers.
-4. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
-5. [AI_HANDOFF.md](AI_HANDOFF.md) — rules and next tasks for another AI/developer.
+2. [WORKSPACE_MAP.md](WORKSPACE_MAP.md) — where the current coordinator works, which environments are unknown, and how agents coordinate.
+3. [AGENT_TASKS.md](AGENT_TASKS.md) — scoped tasks, owners and blockers for other AI agents.
+4. [OWNER_GUIDE.md](OWNER_GUIDE.md) — what the project owner can do independently and how to delegate.
+5. [ARCHITECTURE.md](ARCHITECTURE.md) — current PHP core and inference boundary.
+6. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
+7. [CHANGES.md](CHANGES.md) — implementation and validation log.
+8. [AI_HANDOFF.md](AI_HANDOFF.md) — rules and next tasks for another AI/developer.
+
+## Where this work is happening
+
+The current coordinator is ChatGPT using remote tools and the GitHub API. It is not running on the user's Windows PC and has no attached local checkout, GPU, model weights, or inference endpoint. Other agents' environments are unknown until they report them. See [WORKSPACE_MAP.md](WORKSPACE_MAP.md).
 
 ## Critical status
 
-The repository has a PHP-first chat API and an OpenAI-compatible HTTP adapter on the source branch used for this rebuild. This is not proof that a real model is reachable or that generated answers work end-to-end. Do not mark the project AI-ready until a live inference request has been made and its returned text has been verified.
-
-The user selected Vercel for the PHP application. The current SQLite persistence is not durable on Vercel's ephemeral container filesystem; production deployment requires an external database adapter first. Keep the model runtime outside Vercel Functions.
+The repository has a PHP-first chat API and an OpenAI-compatible HTTP adapter. This is not proof that a real model is reachable or that generated answers work end-to-end. Do not mark the project AI-ready until a live inference request has been made and its returned text has been verified.
 
 ## Branch
 
-This handoff is based on `feature/real-inference-phase2` and lives on `rebuild/real-inference-handoff`. It is documentation-only at this point; no runtime source files were changed by this handoff commit.
+This handoff lives on `rebuild/real-inference-handoff`, based on `feature/real-inference-phase2`. Runtime source changes are kept small and separately documented. Do not merge into `main` until CI and review pass.
