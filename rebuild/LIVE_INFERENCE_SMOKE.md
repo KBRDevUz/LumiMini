@@ -4,7 +4,7 @@ This is an actual HTTP acceptance probe for a deployed Lumi Mini API. It does no
 
 ## Required private configuration
 
-Configure these as GitHub Actions repository secrets before running the workflow:
+Configure these as GitHub Actions repository secrets before pushing to the rebuild branch. The workflow runs on pushes to `rebuild/**`; it always checks PHP syntax and runs the live requests only when both secrets are present. If they are absent, the live step is explicitly skipped (not marked as a live PASS). `workflow_dispatch` is also enabled once the workflow is available from the repository's default branch:
 
 - `LUMI_SMOKE_API_URL`: full deployed API URL ending in `/v1/chat`, for example `https://your-preview.example/v1/chat`.
 - `LUMI_SMOKE_API_TOKEN`: a disposable bearer token mapped to a dedicated test user. Use a token of at least 32 characters.
