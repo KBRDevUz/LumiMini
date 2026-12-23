@@ -68,3 +68,8 @@ Branch: `agent/chatgpt-live-inference-smoke-v2`, based on the latest PR #8 head 
 - Added a pull-request syntax-only CI path; live HTTP calls remain outside pull-request runs and run only on configured pushes or manual dispatch.
 - Documented that API `mode=model` is not cryptographic proof of model weights. Exact model identity still needs redacted inference-provider/server logs.
 - No deployed endpoint or test bearer token was available. Live inference was not run and is not claimed as passed.
+
+### Follow-up validation
+
+- GitHub Actions run 51334254085 on commit `8c90005243d65bd6f716af175ba67e96bf22186c`: PHP syntax check passed.
+- The live HTTP acceptance step was skipped because private endpoint/token secrets were absent. No real inference response was observed.
