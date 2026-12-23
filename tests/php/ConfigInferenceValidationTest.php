@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace LumiMini\\Tests;
+namespace LumiMini\Tests;
 
-use LumiMini\\Runtime\\Config;
-use PHPUnit\\Framework\\TestCase;
+use LumiMini\Runtime\Config;
+use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 final class ConfigInferenceValidationTest extends TestCase
