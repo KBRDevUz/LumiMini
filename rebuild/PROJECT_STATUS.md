@@ -16,7 +16,7 @@
 - public/index.php selects PostgreSQL when LUMI_DATABASE_DSN is configured.
 - On Vercel, missing PostgreSQL DSN fails closed rather than silently using ephemeral SQLite.
 - Added PostgreSQL integration tests and a PostgreSQL service in the PHP GitHub Actions workflow.
-- Added Vercel Container preset, FrankenPHP Dockerfile, Caddyfile and .dockerignore.
+- Added Vercel Container preset, FrankenPHP Dockerfile, Caddyfile and .dockerignore.\n- Added /ready endpoint to verify database connectivity separately from /health liveness.
 - Added environment entries for PostgreSQL and OpenAI-compatible inference configuration.
 - Added coordination files explaining the current AI workspace, unknown external agents, task ownership and owner actions.
 
