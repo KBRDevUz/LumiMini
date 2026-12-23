@@ -1,52 +1,54 @@
 # Project status — 2026-12-23
 
-## Verified from repository source
+## Current branch
 
-- Composer package: `lumi-mini/core`.
-- Composer runtime requirements: PHP >= 8.2, `ext-json`, `ext-pdo`. SQLite fallback additionally requires the PDO SQLite driver at runtime.
-- Test framework: PHPUnit 11 via `composer test`.
-- HTTP entry point: `public/index.php`.
-- API: `GET /health` and authenticated `POST /v1/chat`.
-- Authentication: bearer tokens mapped to internal user IDs via `LUMI_API_TOKENS`.
-- Model boundary: `LumiMini\\Cognitive\\ChatModel`.
-- HTTP adapter: `OpenAiCompatibleChatModel`, posting to `{base_url}/chat/completions`.
-- Orchestration: `Orchestrator` passes system prompt, history and current user message to a configured ChatModel; otherwise it explicitly uses deterministic rule-based replies.
-- Persistence abstraction: `ConversationRepository`.
-- SQLite backend: `ConversationStore`, used when PostgreSQL DSN is absent outside Vercel.
-- PostgreSQL backend: `PostgresConversationStore`, selected when `LUMI_DATABASE_DSN` starts with `pgsql:`.
-- On Vercel, startup fails closed when `LUMI_DATABASE_DSN` is missing; it does not silently use ephemeral SQLite.
-- Deployment files present: `Dockerfile`, `Caddyfile`, `vercel.json`.
-- Inference configuration includes base URL, model name, optional API key, timeout and system prompt.
+- Repository: KBRDevUz/LumiMini
+- Branch: rebuild/real-inference-handoff
+- Changes are isolated from main; no merge or production deploy has been performed.
 
-## Rebuild changes made by the current ChatGPT coordinator
+## Implemented in this branch
 
-- Created `rebuild/real-inference-handoff` branch.
-- Added/maintained `rebuild/README.md`, `PROJECT_STATUS.md`, `ARCHITECTURE.md`, `TEST_PLAN.md`, `CHANGES.md`, `AI_HANDOFF.md`, `WORKSPACE_MAP.md`, `AGENT_TASKS.md`, and `OWNER_GUIDE.md`.
-- Added `.github/workflows/php-ci.yml` with PHP 8.2/8.3/8.4 matrix, Composer validation/install, syntax checks, PHPUnit, and manual workflow dispatch.
-- Hardened `php/Runtime/StreamHttpTransport.php` to read no more than 65,537 bytes from an inference response before the adapter's 64 KiB response-size check.
-- Fixed an extra namespace backslash caught by the first CI run.
+- Added ConversationRepository abstraction.
+- Existing SQLite ConversationStore implements the interface.
+- Added PostgresConversationStore with user/conversation-scoped reads, ordered recent history and transactional user+assistant writes.
+- Added PostgreSQL schema file: database/migrations/001_create_messages.postgres.sql.
+- ApiKernel now depends on the storage interface.
+- public/index.php selects PostgreSQL when LUMI_DATABASE_DSN is configured.
+- On Vercel, missing PostgreSQL DSN fails closed rather than silently using ephemeral SQLite.
+- Added PostgreSQL integration tests and a PostgreSQL service in the PHP GitHub Actions workflow.
+- Added Vercel Container preset, FrankenPHP Dockerfile, Caddyfile and .dockerignore.
+- Added environment entries for PostgreSQL and OpenAI-compatible inference configuration.
+- Added coordination files explaining the current AI workspace, unknown external agents, task ownership and owner actions.
 
-## Other branch changes whose author/agent is not verified
+## Deployment layout
 
-The branch comparison also contains Docker/FrankenPHP deployment files, Vercel configuration, a PostgreSQL repository abstraction/implementation, PostgreSQL tests, and changes to the API front controller and Composer config. These are present in the branch, but the current coordinator cannot identify which AI/person authored them. They are not claimed as this coordinator's work. Review their commits and tests before merging.
+- Vercel: PHP HTTP API in a FrankenPHP container.
+- PostgreSQL: durable conversation storage.
+- Separate HTTPS inference endpoint: OpenAI-compatible /chat/completions.
+- GGUF/llama.cpp, if selected, must run outside the Vercel request container.
 
-## Validation actually performed
+## Validation status — be exact
 
-- Corrected `StreamHttpTransport.php` syntax check: PASS with PHP 8.4.24 in the ChatGPT container.
-- First new CI matrix run `51327538255`: FAIL on PHP 8.2/8.3/8.4 at PHP syntax step because of the extra namespace backslash. The issue was fixed afterwards.
-- Existing `PHP tests` workflow run `51327538199`: PASS, PHPUnit 11.5.58, 11 tests, 28 assertions. This was on an earlier commit and does not validate the corrected transport commit.
-- Fresh GitHub Actions run after the fix: NOT YET OBSERVED. The workflow has a manual `workflow_dispatch` trigger; open Actions → Lumi Mini PHP CI → Run workflow on `rebuild/real-inference-handoff`.
-- Docker build / Vercel preview: NOT RUN.
-- Live model inference: NOT RUN — no endpoint URL, model identifier or credentials were provided.
+- Earlier project revision: GitHub Actions passed PHP/Python jobs for its then-current commit. That does not validate the new PostgreSQL/Vercel changes.
+- Current branch: GitHub Actions result for the new PostgreSQL test job has not yet been inspected.
+- Local PHP syntax: not yet run against every newly added/changed file in this session.
+- Composer validate/install: not yet run for the current branch state.
+- Docker image build: not run; Docker daemon unavailable in the coordinator's execution environment.
+- PostgreSQL integration: test added, but not yet observed running in CI.
+- Vercel Preview deployment: not done; no project authorization.
+- Live model inference: not done; no endpoint URL/model ID/credentials supplied.
 
-## What is not verified
+## Known blockers
 
-No live model endpoint, credentials, or target hosting runtime was available during this pass. Existing adapter unit tests use a fake transport; they prove request formatting and response parsing, not that a real model can be reached. Docker and PostgreSQL code exists, but a successful deployment is not established.
+1. CI must run against latest branch head and failures must be fixed.
+2. Owner must create/select managed PostgreSQL and configure DSN/user/password in Vercel.
+3. Owner must link/create Vercel project and deploy a Preview.
+4. A compatible model endpoint and model ID are still missing.
+5. Live model response, multi-turn history and deployment persistence must be verified.
 
-## Current main blocker
+## Do not claim
 
-The adapter expects an OpenAI-compatible `/chat/completions` endpoint. Configure a compatible local/self-hosted inference server or provider endpoint, set `LUMI_INFERENCE_BASE_URL` and `LUMI_INFERENCE_MODEL`, and run the live acceptance tests in [TEST_PLAN.md](TEST_PLAN.md).
-
-## Known product limitation
-
-The PHP adapter is an integration client. It does not itself contain model weights, tokenizer, inference runtime, or a Python model server. Do not describe Lumi Mini as a fully self-hosted neural model until those components are implemented and tested.
+- Do not claim Vercel deployment is live.
+- Do not claim PostgreSQL works in production until CI and Preview tests pass.
+- Do not claim the model has generated a real answer.
+- Do not claim any other AI agent is working unless it reports its environment and task.
