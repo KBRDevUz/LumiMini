@@ -7,6 +7,7 @@ use LumiMini\Cognitive\OpenAiCompatibleChatModel;
 use LumiMini\Cognitive\Orchestrator;
 use LumiMini\Context\ContextBuilder;
 use LumiMini\Memory\ConversationStore;
+use LumiMini\Memory\PostgresConversationStore;
 use LumiMini\Router\IntentRouter;
 use LumiMini\Runtime\Config;
 use LumiMini\Runtime\StreamHttpTransport;
@@ -28,13 +29,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
 
 try {
     $config = Config::fromEnvironment();
-    $directory = dirname($config->databasePath);
-    if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
-        throw new RuntimeException('Unable to create SQLite storage directory.');
+    $databaseDsn = getenv('LUMI_DATABASE_DSN');
+    if (is_string($databaseDsn) && trim($databaseDsn) !== '') {
+        $database = new PDO(
+            $databaseDsn,
+            (($databaseUser = getenv('LUMI_DATABASE_USER')) !== false && $databaseUser !== '') ? $databaseUser : null,
+            (($databasePassword = getenv('LUMI_DATABASE_PASSWORD')) !== false && $databasePassword !== '') ? $databasePassword : null,
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5],
+        );
+        $conversations = new PostgresConversationStore($database);
+    } else {
+        $directory = dirname($config->databasePath);
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new RuntimeException('Unable to create SQLite storage directory.');
+        }
+        $database = new PDO('sqlite:' . $config->databasePath);
+        $database->exec('PRAGMA journal_mode = WAL');
+        $database->exec('PRAGMA synchronous = NORMAL');
+        $conversations = new ConversationStore($database);
     }
-    $database = new PDO('sqlite:' . $config->databasePath);
-    $database->exec('PRAGMA journal_mode = WAL');
-    $database->exec('PRAGMA synchronous = NORMAL');
 
     $model = $config->inferenceEnabled()
         ? new OpenAiCompatibleChatModel(
