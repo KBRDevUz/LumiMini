@@ -14,6 +14,10 @@ final class Config
         private readonly array $apiTokens,
         public readonly int $maxMessageLength,
         public readonly int $contextMessageLimit,
+        public readonly ?string $inferenceUrl,
+        public readonly ?string $inferenceModel,
+        public readonly ?string $inferenceApiKey,
+        public readonly int $inferenceTimeout,
     ) {
     }
 
@@ -42,12 +46,21 @@ final class Config
         $databasePath = getenv('LUMI_DATABASE_PATH');
         $maxLength = self::positiveInt('LUMI_MAX_MESSAGE_LENGTH', 4000);
         $contextLimit = self::positiveInt('LUMI_CONTEXT_MESSAGE_LIMIT', 8);
+        $inferenceUrl = self::optionalString('LUMI_INFERENCE_URL');
+        $inferenceModel = self::optionalString('LUMI_INFERENCE_MODEL');
+        if (($inferenceUrl === null) !== ($inferenceModel === null)) {
+            throw new RuntimeException('LUMI_INFERENCE_URL and LUMI_INFERENCE_MODEL must be configured together.');
+        }
 
         return new self(
             is_string($databasePath) && $databasePath !== '' ? $databasePath : dirname(__DIR__, 2) . '/var/lumi.sqlite',
             $tokens,
             min($maxLength, 20000),
             min($contextLimit, 50),
+            $inferenceUrl,
+            $inferenceModel,
+            self::optionalString('LUMI_INFERENCE_API_KEY'),
+            min(self::positiveInt('LUMI_INFERENCE_TIMEOUT', 45), 120),
         );
     }
 
@@ -60,6 +73,12 @@ final class Config
             }
         }
         return null;
+    }
+
+    private static function optionalString(string $name): ?string
+    {
+        $value = getenv($name);
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     private static function positiveInt(string $name, int $default): int
