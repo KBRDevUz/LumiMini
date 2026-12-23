@@ -36,3 +36,12 @@
 2. A real OpenAI-compatible inference endpoint and model ID are still missing.
 3. Vercel Preview must pass /health, /ready and authenticated chat persistence checks.
 4. Live inference must return a meaningful novel answer with mode=model.
+
+## 2026-12-23 — live inference smoke-test hardening
+
+- Existing live acceptance script reviewed and hardened on branch `agent/chatgpt-live-inference-smoke`.
+- Added checks for stable conversation ID and at least two prior context messages on the second turn.
+- Added PHP syntax workflow coverage for push and pull-request events; live HTTP requests remain manual-only.
+- PHP syntax workflow result: PENDING until GitHub Actions runs for this branch/stacked PR.
+- Live model acceptance: NOT RUN. The required `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN` secrets and a configured inference endpoint are not available in this session.
+- No mock result is recorded as live inference evidence.
