@@ -20,7 +20,7 @@ Branch: rebuild/real-inference-handoff.
 
 - Added FrankenPHP PHP 8.4 Dockerfile with pdo_pgsql.
 - Added Caddyfile using Vercel's PORT environment variable.
-- Added vercel.json selecting the Container framework.
+- Added vercel.json selecting the container framework.
 - Added .dockerignore to keep tests, docs, local data and secrets out of the image.
 - Added PostgreSQL and inference settings to .env.example.
 - Updated VERCEL_DEPLOYMENT.md and OWNER_GUIDE.md.
@@ -42,18 +42,25 @@ Branch: rebuild/real-inference-handoff.
 
 ## 2026-12-23 — Real inference acceptance probe
 
-- Added `scripts/live-inference-smoke.php`: two actual HTTP requests to a deployed Lumi Mini API, no fake transport or canned fallback.
-- The probe requires HTTP 200 and `mode=model`, checks a novel science answer, then checks that a follow-up recalls the phrase from the previous turn.
-- Added a manual GitHub Actions workflow at `.github/workflows/live-inference-smoke.yml`. It reads only the two dedicated secrets `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN`.
-- Added `rebuild/LIVE_INFERENCE_SMOKE.md` with setup, local command and strict PASS criteria.
+- Added scripts/live-inference-smoke.php: two actual HTTP requests to a deployed Lumi Mini API, no fake transport or canned fallback.
+- The probe requires HTTP 200 and mode=model, checks a novel science answer, then checks that a follow-up recalls the phrase from the previous turn.
+- Added a manual GitHub Actions workflow at .github/workflows/live-inference-smoke.yml. It reads only the two dedicated secrets LUMI_SMOKE_API_URL and LUMI_SMOKE_API_TOKEN.
+- Added rebuild/LIVE_INFERENCE_SMOKE.md with setup, local command and strict PASS criteria.
 - This tooling makes the live check reproducible; it does not itself prove a live model response. The workflow has not been dispatched with real endpoint credentials.
+
+## 2026-12-23 — Operations and security handoff
+
+- Added rebuild/OPERATIONS_SECURITY.md covering API/inference secret rotation, PostgreSQL backup/restore drills, conversation retention/deletion, log redaction, monitoring, rate limiting, incident response and release recovery.
+- The runbook explicitly distinguishes existing code controls from deployment controls that remain unimplemented or require owner approval.
+- No production database, backup, restore, rate limiter, or real model endpoint was accessed or changed by this documentation task.
 
 ## Branch divergence
 
-GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40 behind feature/real-inference-phase2 at the latest checked comparison. Do not merge or rebase blindly; review the complete diff first.
+GitHub compare previously reported rebuild/real-inference-handoff diverged from feature/real-inference-phase2. Do not merge or rebase those branches blindly; review the complete diff first.
 
 ## Remaining blockers
 
-- No Vercel Preview or production PostgreSQL has been configured.
-- No inference endpoint/model ID or credentials have been configured.
-- No live model answer has been verified.
+- Owner must configure/verify the production database and deployment secrets.
+- A real OpenAI-compatible inference endpoint and model ID are still required.
+- No live model answer has been verified by this session.
+- Retention, backup/restore, rate limiting and alerting still require owner/platform implementation and validation.
