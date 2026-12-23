@@ -7,7 +7,7 @@ namespace LumiMini\Memory;
 use PDO;
 use RuntimeException;
 
-final class ConversationStore
+final class ConversationStore implements ConversationRepository
 {
     public function __construct(private readonly PDO $database)
     {
