@@ -87,7 +87,8 @@ final class Config
     private static function validateInferenceBaseUrl(string $url): void
     {
         $parts = parse_url($url);
-        if (!is_array($parts)
+        if (!filter_var($url, FILTER_VALIDATE_URL)
+            || !is_array($parts)
             || !isset($parts['scheme'], $parts['host'])
             || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)
             || isset($parts['user'])
