@@ -5,8 +5,8 @@
 | Check | Commit | Result | Evidence |
 |---|---|---|---|
 | PHP 8.2/8.3/8.4 Composer validation, install, syntax and PHPUnit | d99f013347cf9eaabc599b134840592e93d0147c | PASS | GitHub Actions run 51328308281; all three matrix jobs succeeded |
-| PostgreSQL adapter integration tests | latest branch changes | PENDING | PostgreSQL-enabled workflow run has not yet been observed complete |
-| Latest branch PHP syntax and PHPUnit | latest branch changes | PENDING | Check Actions for current branch head |
+| PostgreSQL adapter integration tests | run 51328387782 | FAIL before PHPUnit | `composer validate --strict` failed because composer.json had no license field; PHPUnit was skipped. Added `\"license\": \"proprietary\"` in commit `29b0c957a0024bb9d06b7be2f96a9e8fe2582a1e`; fresh PostgreSQL workflow still required |
+| PHP syntax and PHPUnit matrix | d99f013347cf9eaabc599b134840592e93d0147c | PASS | Run 51328308281: PHP 8.2, 8.3 and 8.4 all passed Composer validation, install, syntax and PHPUnit. This predates later adapter-test additions and the composer license fix |
 | Docker image build | latest branch changes | NOT RUN | Docker daemon unavailable in coordinator environment |
 | Vercel Preview deployment | latest branch changes | NOT RUN | Project authorization/configuration unavailable |
 | Live model inference | no endpoint configured | BLOCKED | No inference URL/model ID/credentials |
@@ -28,3 +28,12 @@ The passing matrix validates the implementation as of its recorded commit only. 
 3. Build the Docker image locally or in a dedicated CI job.
 4. Deploy a Vercel Preview after owner credentials/database are configured.
 5. Run the live inference acceptance test after an endpoint/model ID is configured.
+
+
+## Current ChatGPT session — additional local checks
+
+- PHP 8.4.24 `php -l` on corrected `php/Runtime/StreamHttpTransport.php`: PASS.
+- PHP 8.4.24 `php -l` on updated `tests/php/OpenAiCompatibleChatModelTest.php`: PASS.
+- Four adapter test cases were added after the passing matrix: oversized body, invalid JSON, sanitized transport exception, and no Authorization header without API key. PHPUnit for these new cases is pending.
+- Added `license: proprietary` to `composer.json` because the repository's LICENSE is a proprietary source-visible license and `composer validate --strict` failed without the metadata. The PostgreSQL workflow must be rerun after this fix.
+- No Docker build, Vercel Preview, or live inference was run by this session.
