@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace LumiMini\Cognitive;
 
-use RuntimeException;
-
 final class OpenAICompatibleChatModel implements ChatModel
 {
     private readonly HttpTransport $transport;
@@ -19,7 +17,7 @@ final class OpenAICompatibleChatModel implements ChatModel
         ?HttpTransport $transport = null,
     ) {
         if (!filter_var($endpoint, FILTER_VALIDATE_URL) || !in_array(parse_url($endpoint, PHP_URL_SCHEME), ['http', 'https'], true)) {
-            throw new RuntimeException('The inference endpoint must be an absolute HTTP(S) URL.');
+            throw new InferenceException('The inference endpoint must be an absolute HTTP(S) URL.');
         }
         if ($model === '') {
             throw new RuntimeException('The inference model name is required.');
@@ -45,7 +43,11 @@ final class OpenAICompatibleChatModel implements ChatModel
             'stream' => false,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
-        $result = $this->transport->post($this->endpoint, $headers, $body, $this->timeoutSeconds);
+        try {
+            $result = $this->transport->post($this->endpoint, $headers, $body, $this->timeoutSeconds);
+        } catch (\Throwable $error) {
+            throw new InferenceException('Inference endpoint request failed.', 0, $error);
+        }
         if ($result['status'] < 200 || $result['status'] >= 300) {
             throw new RuntimeException('Inference endpoint returned an unsuccessful HTTP status.');
         }
