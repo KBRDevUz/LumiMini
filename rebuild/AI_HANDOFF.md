@@ -1,55 +1,58 @@
 # Handoff instructions for the next AI/developer
 
-You are continuing Lumi Mini. Read this folder and the existing project specification before changing source code.
+You are continuing Lumi Mini. Before editing, read `rebuild/README.md`, `PROJECT_STATUS.md`, `WORKSPACE_MAP.md`, `AGENT_TASKS.md`, and `TEST_PLAN.md`.
+
+## Where the current coordinator is working
+
+The current coordinator is ChatGPT in a remote tool environment, editing the repository through the GitHub API on `rebuild/real-inference-handoff`. It is not running on the user's Windows PC, has no attached local checkout, no GPU/model weights and no configured inference endpoint. Other agents' locations are unknown; do not assume or invent them. Every agent must report its environment, branch and task in `WORKSPACE_MAP.md`.
 
 ## Non-negotiable facts
 
-1. The core is PHP-first and requires PHP 8.2+ with PDO SQLite.
-2. The current model interface is `LumiMini\\Cognitive\\ChatModel`.
-3. The current HTTP adapter is `OpenAiCompatibleChatModel`.
-4. The adapter expects an OpenAI-compatible `POST /chat/completions` endpoint.
-5. The PHP app is not itself a trained neural model and does not include model weights.
-6. Without inference configuration, the orchestrator intentionally returns rule-based fallback text.
-7. `mode=model` is the expected signal for a model-generated response; `mode=rule_based` is not a successful neural-inference test.
-8. Do not state that tests passed unless you ran them and have the actual output.
+1. Core is PHP-first and requires PHP 8.2+ with PDO SQLite.
+2. Model interface: `LumiMini\\Cognitive\\ChatModel`.
+3. HTTP adapter: `OpenAiCompatibleChatModel`.
+4. Adapter expects OpenAI-compatible `POST /chat/completions`.
+5. PHP app is not itself a trained neural model and does not include model weights.
+6. Without inference configuration, orchestrator intentionally returns deterministic rule-based replies.
+7. `mode=model` is the signal for model-generated text; `mode=rule_based` is not a successful neural-inference test.
+8. Never state tests passed unless they were run and actual output inspected.
+9. Existing adapter mock tests do not prove a real endpoint is available.
+
+## Current CI finding
+
+The first GitHub Actions run installed Composer dependencies successfully but failed the PHP syntax step because the namespace in `StreamHttpTransport.php` had been written with an extra backslash. That defect was corrected in commit `a3f870ecdf4410a9744d407cb811f6ca49996447`. The corrected commit's workflow result has not yet been observed; check GitHub Actions before proceeding. Do not mark CI green based only on the correction.
 
 ## Work order
 
-1. Inspect the full current branch and git history before editing. Do not overwrite work from another branch.
-2. Run the existing tests and record exact results.
-3. Inspect the HTTP transport, inference exception, config validation, API error mapping and all inference tests.
-4. Add or repair deterministic adapter unit tests using a fake HTTP transport.
-5. Ensure provider failures do not silently fall back to a canned answer while reporting success.
-6. Add a reproducible local inference setup or a documented compatible endpoint. Keep model runtime separate from PHP.
-7. Run a real end-to-end question against the configured model. Verify the returned text, not just HTTP 200.
-8. Test multi-turn history and cross-user isolation.
-9. Update this folder with changed files, commands, output, known gaps and exact next task.
-10. Commit small, reviewable changes. Never commit secrets, downloaded model weights, SQLite data or generated caches.
+1. Inspect the full branch and git history before editing.
+2. Check the latest CI run and logs.
+3. Run tests and record exact results.
+4. Inspect transport, inference exception, config validation, API error mapping and inference tests.
+5. Add deterministic adapter unit tests using a fake HTTP transport.
+6. Ensure provider failures never silently fall back to canned text while reporting success.
+7. Add a reproducible local inference setup or document the compatible endpoint.
+8. Run a real end-to-end question against the configured model. Verify the returned text, not just HTTP 200.
+9. Test multi-turn history and cross-user isolation.
+10. Update this folder with changed files, commands, output, gaps and exact next task.
+11. Use a separate branch for separate agents; do not edit the same files concurrently.
 
 ## Coding rules
 
-- Keep PHP as the API/orchestration layer unless the project specification explicitly approves a change.
-- Any Python component must be a separate service with a documented HTTP contract, health endpoint, timeouts and bounded request/response sizes.
+- Keep PHP as API/orchestration layer unless project specification approves a change.
+- Any Python component must be a separate service with documented HTTP contract, health/readiness endpoint, timeouts and bounded request/response sizes.
 - Do not add a large ML dependency to PHP.
-- Do not claim tokenizer, GGUF, llama.cpp, Hugging Face, or Python components exist unless they are actually present and verified.
-- Validate all external input and all model output.
-- Treat user content and retrieved conversation history as untrusted data; system policy must remain separate.
-- Never execute arbitrary shell commands, user-provided code, or model-generated commands.
-- Keep credentials in environment/secret storage. Never put secrets in docs, commits, logs or test fixtures.
-- Keep API responses generic on internal failures; detailed diagnostics belong in protected logs.
-- Preserve explicit `mode` reporting so rule-based and model-generated responses cannot be confused.
+- Do not claim tokenizer, GGUF, llama.cpp, Hugging Face, Python server or model weights exist unless present and verified.
+- Validate all external input and model output.
+- Treat user content/history as untrusted; keep system policy separate.
+- Never execute arbitrary shell commands, user-provided code or model-generated commands.
+- Keep credentials in environment/secret storage, never docs, commits, logs or fixtures.
+- Keep API errors generic; detailed diagnostics belong in protected logs.
+- Preserve explicit `mode` reporting.
 
-## Required change log format
+## Required report for every agent
 
-For every implementation step record:
-- Date and branch.
-- Files added/changed.
-- Exact behavior added or fixed.
-- Tests/commands run and their exit status.
-- Live model test details (redacted).
-- Known limitations.
-- Next concrete task.
+Agent/model, work environment, repository/branch, starting commit, assigned task, changed files, exact commands and exit codes, test output, live inference evidence (if any), blockers, help needed and next action.
 
 ## Current next task
 
-Inspect and test the existing adapter stack end-to-end. If no compatible model server is available, implement a separately deployable inference service and provide a reproducible setup. Do not declare completion until [TEST_PLAN.md](TEST_PLAN.md) passes.
+Check the corrected commit's GitHub Actions result. Then fix any CI failures. The largest product blocker remains the absence of a configured inference endpoint and model ID. Do not declare completion until [TEST_PLAN.md](TEST_PLAN.md) passes.
