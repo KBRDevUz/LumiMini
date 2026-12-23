@@ -39,28 +39,53 @@ $kernel = new ApiKernel(
     new ContextBuilder(),
 );
 
-$result = $kernel->handle(
+$headers = ['Authorization' => 'Bearer ' . $token];
+$conversationId = 'live-smoke-test';
+
+$first = $kernel->handle(
     'POST',
     '/v1/chat',
-    ['Authorization' => 'Bearer ' . $token],
+    $headers,
     json_encode([
-        'conversation_id' => 'live-smoke-test',
+        'conversation_id' => $conversationId,
         'message' => 'What is 19 + 23? Reply with only the number.',
     ], JSON_THROW_ON_ERROR),
 );
 
-if ($result['status'] !== 200 || ($result['body']['mode'] ?? null) !== 'model') {
-    throw new RuntimeException('Live model request failed: ' . json_encode($result, JSON_UNESCAPED_SLASHES));
+if ($first['status'] !== 200 || ($first['body']['mode'] ?? null) !== 'model') {
+    throw new RuntimeException('First live model request failed: ' . json_encode($first, JSON_UNESCAPED_SLASHES));
 }
 
-$answer = trim((string) ($result['body']['response'] ?? ''));
-if ($answer === '' || !preg_match('/\b42\b/', $answer)) {
-    throw new RuntimeException('The live model returned a non-empty but unexpected answer: ' . $answer);
+$firstAnswer = trim((string) ($first['body']['response'] ?? ''));
+if ($firstAnswer === '' || !preg_match('/\b42\b/', $firstAnswer)) {
+    throw new RuntimeException('The live model returned an unexpected first answer: ' . $firstAnswer);
+}
+
+$followup = $kernel->handle(
+    'POST',
+    '/v1/chat',
+    $headers,
+    json_encode([
+        'conversation_id' => $conversationId,
+        'message' => 'What was the answer to my previous calculation? Reply with only the number.',
+    ], JSON_THROW_ON_ERROR),
+);
+
+if ($followup['status'] !== 200 || ($followup['body']['mode'] ?? null) !== 'model') {
+    throw new RuntimeException('Live model follow-up failed: ' . json_encode($followup, JSON_UNESCAPED_SLASHES));
+}
+
+$followupAnswer = trim((string) ($followup['body']['response'] ?? ''));
+if (($followup['body']['context_messages'] ?? 0) < 2
+    || !preg_match('/\b42\b/', $followupAnswer)) {
+    throw new RuntimeException('The model did not use the stored conversation context: ' . $followupAnswer);
 }
 
 printf(
-    "LIVE INFERENCE PASS\nmodel: %s\nmode: %s\nresponse: %s\n",
+    "LIVE INFERENCE PASS\nmodel: %s\nmode: %s\nfirst response: %s\nfollow-up response: %s\ncontext messages: %d\n",
     $config->inferenceModel,
-    $result['body']['mode'],
-    $answer,
+    $followup['body']['mode'],
+    $firstAnswer,
+    $followupAnswer,
+    $followup['body']['context_messages'],
 );
