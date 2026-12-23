@@ -76,7 +76,15 @@ function sendChat(string $url, string $token, string $conversationId, string $me
     }
 
     if (!is_string($body)) {
-        fail('API request failed before a response body was received.');
+        $lastError = error_get_last();
+        $detail = is_array($lastError) && is_string($lastError['message'] ?? null)
+            ? $lastError['message']
+            : 'unknown PHP stream transport error';
+        // Keep diagnostics useful without echoing arbitrary URLs or request headers.
+        $detail = preg_replace('~https?://[^\\s]+~i', '[endpoint]', $detail) ?? 'unavailable';
+        $detail = substr($detail, 0, 240);
+        $statusHint = $status > 0 ? "HTTP status {$status}; " : 'no HTTP response status; ';
+        fail($statusHint . 'transport error: ' . $detail);
     }
     if (strlen($body) > 65536) {
         fail('API response exceeded the 64 KiB acceptance limit.');
