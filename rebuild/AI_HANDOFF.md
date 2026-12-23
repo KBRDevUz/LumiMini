@@ -1,58 +1,59 @@
 # Handoff instructions for every AI/developer
 
-You are helping with Lumi Mini. Read these files first: README.md, PROJECT_STATUS.md, WORKSPACE_MAP.md, AGENT_TASKS.md, ARCHITECTURE.md, TEST_PLAN.md and CHANGES.md.
+Read README.md, PROJECT_STATUS.md, WORKSPACE_MAP.md, AGENT_TASKS.md, ARCHITECTURE.md, TEST_PLAN.md and CHANGES.md before editing.
 
-## Current coordinator workspace
+## Current coordinator
 
-- Agent: ChatGPT (GPT-6).
-- Work environment: ChatGPT-hosted remote tools; GitHub API used to edit this repository.
+- Agent/model: ChatGPT GPT-6.
+- Environment: ChatGPT-hosted remote tools; GitHub API writes to the repository.
 - Repository: KBRDevUz/LumiMini.
-- Active branch: rebuild/real-inference-handoff.
+- Branch: rebuild/real-inference-handoff.
 - Not running on the user's Windows PC; no local checkout is attached.
-- No Vercel account authorization, PostgreSQL credentials, inference endpoint, GPU or model weights are available.
-- ChatGPT can keep coding, reviewing, writing tests and updating CI/docs. Deployment and live inference require external resources.
+- No Vercel account authorization, production PostgreSQL credentials, inference endpoint, GPU or model weights.
+- Owns this session's PostgreSQL adapter, Vercel/FrankenPHP packaging, database readiness endpoint, CI integration and coordination docs.
 
-## Current architecture
+## Parallel contributor
 
-- PHP 8.2+ is the API/orchestration layer.
-- Storage contract: ConversationRepository.
-- Local development store: ConversationStore using SQLite.
-- Vercel store: PostgresConversationStore using PostgreSQL.
-- Model contract: ChatModel.
-- HTTP model adapter: OpenAiCompatibleChatModel.
+A separate contributor session has committed the bounded HTTP transport change, additional OpenAiCompatibleChatModel tests, PHP 8.2/8.3/8.4 matrix and agent handoff notes. Its own report states ChatGPT remote tools + isolated PHP 8.4.24 environment, not the user's PC. Exact model identity is not independently verifiable from GitHub because connector commits use the same KBRDevUz author identity. Do not invent attribution.
+
+## Architecture
+
+- PHP 8.2+ API/orchestration layer.
+- ConversationRepository storage contract.
+- SQLite ConversationStore for local development.
+- PostgresConversationStore for Vercel.
+- ChatModel interface and OpenAiCompatibleChatModel adapter.
 - Adapter calls {LUMI_INFERENCE_BASE_URL}/chat/completions.
-- Vercel container: FrankenPHP + Caddy; root Dockerfile, Caddyfile and vercel.json.
-- The model itself is not included in the PHP image.
+- Vercel container packages PHP 8.4 + FrankenPHP + Caddy.
+- PostgreSQL stores persistent conversations.
+- Model runtime/weights are outside Vercel request container.
 
-## Rules and facts
+## Rules
 
-1. Vercel production must use LUMI_DATABASE_DSN=pgsql:...; local SQLite fallback is disabled when VERCEL=1.
-2. Never treat a Vercel container filesystem as durable storage.
-3. Without inference configuration, the app uses deterministic rule-based responses; this is not AI generation.
-4. mode=model plus a meaningful response to a novel prompt is required for live-inference acceptance.
-5. Never claim a test passed unless you ran it and inspected the result.
+1. Vercel production requires LUMI_DATABASE_DSN=pgsql:...; missing DSN fails closed instead of using ephemeral SQLite.
+2. /health is liveness; /ready initializes/checks the database.
+3. Without inference config, the app uses deterministic rule-based responses; this is not AI generation.
+4. mode=model plus a meaningful answer to a novel prompt is required for live-inference acceptance.
+5. Never claim a test passed unless the run and result were inspected.
 6. Mock tests do not prove a model endpoint is reachable.
 7. Keep secrets in environment settings; never ask the user to paste them into chat or commit them.
 8. Never silently convert model errors into successful canned answers.
-9. Do not run model-generated commands or execute user-provided code.
-10. Keep per-user history isolation intact.
+9. Keep per-user history isolation intact.
+10. Do not merge diverged branches without reviewing the full diff.
 
 ## Task ownership
 
-- ChatGPT coordinator: source code, PHP tests, CI, deployment docs and integration once an endpoint is supplied.
-- Project owner: authorize Vercel, create/select PostgreSQL, add secrets and choose inference hosting route.
-- Deployment agent: optional; run Docker build and Vercel Preview if it has account access.
-- Inference agent: optional/needed for self-hosting; deploy model runtime and prove a live response.
-- Other agents: unknown until they report. Do not assume their location, task or progress.
-
-## How to help
-
-Accept exactly one item from AGENT_TASKS.md. Use a separate branch. Do not edit the same files as another agent. Before substantial work, report your environment and starting commit. After work, report commit SHA, changed files, commands, exit codes, tests, blockers and next action.
+- ChatGPT coordinator: code, tests, CI, deployment docs and inference integration after endpoint is supplied.
+- Project owner: authorize Vercel, create/select PostgreSQL, add secrets and choose inference hosting.
+- Deployment agent: run Docker build and Vercel Preview if it has account access.
+- Inference agent: deploy model runtime and prove a live response if self-hosting is chosen.
+- Parallel contributor: transport/tests/CI contributions already committed; no confirmed active follow-up.
+- Other agents: unknown until they report.
 
 ## Required report
 
     Agent/model:
-    Work environment (local PC, cloud IDE, VPS, etc.):
+    Work environment:
     Repository and branch:
     Starting commit SHA:
     Task accepted:
@@ -64,11 +65,4 @@ Accept exactly one item from AGENT_TASKS.md. Use a separate branch. Do not edit 
     Help needed from:
     Next action:
 
-## Current next actions
-
-1. Coordinator: inspect GitHub Actions on the latest branch commit; fix all failures and record exact results.
-2. Owner: create/connect PostgreSQL and Vercel project; configure secrets privately.
-3. Inference owner: provide an existing compatible endpoint or arrange a separate model host.
-4. Coordinator: run deployed API and live inference acceptance tests when resources exist.
-
-Do not merge into main or call the project production-ready until CI, persistent database and deployment acceptance pass.
+Do not merge into main or call the project production-ready until CI, container build, Vercel Preview, persistent database and live inference acceptance pass.
