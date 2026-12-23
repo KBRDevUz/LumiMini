@@ -151,7 +151,7 @@ $third = sendChat(
     $conversationId,
     'O‘zbekiston poytaxti qaysi shahar? O‘zbek tilida, lotin yozuvida, bitta qisqa gap bilan javob ber.',
 );
-$thirdAnswer = mb_strtolower($third['response'], 'UTF-8');
+$thirdAnswer = strtolower($third['response']);
 if (!str_contains($thirdAnswer, 'toshkent') && !str_contains($thirdAnswer, 'tashkent')) {
     fail('Uzbek-language prompt was not answered with the expected capital city.');
 }
