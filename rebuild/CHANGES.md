@@ -47,3 +47,14 @@ Branch: rebuild/real-inference-handoff.
 - No inference endpoint/model ID/credentials have been configured.
 - No live model answer has been verified.
 - Do not merge to main or claim production readiness until current CI, Docker, Preview, database persistence and live inference acceptance all pass.
+
+
+## 2026-12-23 — Composer validation and CI follow-up
+
+- Inspected the repository's `LICENSE`: it is a proprietary, source-visible license. Added `"license": "proprietary"` to `composer.json` so `composer validate --strict` can pass without misrepresenting the project as open source.
+- Before this fix, PostgreSQL-enabled workflow run `51328387782` failed at Composer validation with the warning "No license specified"; PHPUnit did not run.
+- After the fix, PostgreSQL-enabled workflow run `51328615273` passed: PHPUnit 11.5.58, 17 tests, 41 assertions. This includes the four new inference adapter cases and PostgreSQL repository tests.
+- PHP 8.2/8.3/8.4 matrix run `51328308281` passed on commit `d99f013347cf9eaabc599b134840592e93d0147c`; this predates the latest test additions.
+- New PHP matrix + FrankenPHP container build run `51328615192` was still queued at the last check.
+- Vercel commit status showed a build rate-limit failure. No successful Preview deployment is confirmed.
+- Updated `TEST_LOG.md`, `PROJECT_STATUS.md`, and `README.md` with verified results and remaining blockers.
