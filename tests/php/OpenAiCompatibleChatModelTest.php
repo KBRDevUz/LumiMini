@@ -108,7 +108,7 @@ final class OpenAiCompatibleChatModelTest extends TestCase
         $transport = new class implements HttpTransport {
             public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
             {
-                throw new \\RuntimeException('private transport detail');
+                throw new \RuntimeException('private transport detail');
             }
         };
 
