@@ -55,6 +55,10 @@ final class OpenAiCompatibleChatModel implements ChatModel
             throw new InferenceException('Inference service returned invalid JSON.', 0, $error);
         }
 
+        if (!is_array($payload)) {
+            throw new InferenceException('Inference service returned an unexpected JSON structure.');
+        }
+
         $response = $payload['choices'][0]['message']['content'] ?? null;
         if (!is_string($response) || trim($response) === '') {
             throw new InferenceException('Inference service returned no text content.');
