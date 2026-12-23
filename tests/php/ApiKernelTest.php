@@ -35,7 +35,7 @@ final class ApiKernelTest extends TestCase
         $this->kernel = new ApiKernel(
             Config::fromEnvironment(),
             new ConversationStore(new PDO('sqlite::memory:')),
-            new Orchestrator(new IntentRouter()),
+            new Orchestrator(new IntentRouter(), new class implements InferenceProvider { public function generate(array $messages): string { return 'Test answer from fake inference.'; } }),
             new SafetyPolicy(),
             new ContextBuilder(),
         );
