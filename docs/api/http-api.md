@@ -1,10 +1,10 @@
 # HTTP API
 
-All responses use JSON and are sent with `Cache-Control: no-store`. The API exposes a public liveness endpoint and one authenticated conversation endpoint in Phase 1.
+All responses use JSON and are sent with `Cache-Control: no-store`. The API exposes a public liveness endpoint and one authenticated conversation endpoint.
 
 ## `GET /health`
 
-Returns `200` and `{"status":"ok","engine":"lumi-mini-php-core"}`. This is a liveness check only; it does not verify database readiness.
+Returns `200` and `{"status":"ok","engine":"lumi-mini-php-core"}`. This is a liveness check only; it does not verify database or inference readiness.
 
 ## `POST /v1/chat`
 
@@ -19,26 +19,26 @@ Request:
 }
 ```
 
-`message` is required, trimmed, non-empty, valid UTF-8 text, and limited by `LUMI_MAX_MESSAGE_LENGTH` (default 4,000 bytes). `conversation_id` is optional; if supplied it must contain 1–64 ASCII letters, digits, underscores, or hyphens. When omitted, the server generates an opaque identifier.
+`message` is required, trimmed, non-empty text, and limited by `LUMI_MAX_MESSAGE_LENGTH` (default 4,000 bytes). `conversation_id` is optional; if supplied it must contain 1–64 ASCII letters, digits, underscores, or hyphens. When omitted, the server generates an opaque identifier.
 
-Successful response (`200`):
+When `LUMI_INFERENCE_BASE_URL` and `LUMI_INFERENCE_MODEL` are configured, the engine sends the system prompt, bounded conversation history, and latest user message to an OpenAI-compatible `POST /v1/chat/completions` endpoint. A successful response has `mode: "model"` and contains the model's returned text.
 
-```json
-{
-  "conversation_id": "generated-or-provided-id",
-  "intent": "greeting",
-  "mode": "rule_based",
-  "response": "Hello. I’m Lumi Mini Core, running in rule-based mode.",
-  "context_messages": 0
-}
-```
+When no inference endpoint is configured, the engine returns explicitly labelled deterministic `rule_based` responses. These are not neural generation. When a configured model endpoint is unavailable, invalid, or returns no text, the API returns `503 inference_unavailable`; it does not silently substitute a canned response.
 
-Supported intent labels currently include `greeting`, `capability_question`, and `general_message`. General messages receive an explicit limitation notice; no neural text generation is implemented. `context_messages` reports the number of prior messages retrieved for this authenticated user and conversation. Conversation turns are persisted atomically as user/assistant message pairs.
+Successful response fields:
 
-Errors use a stable `error` code. Statuses: `400 invalid_json` or invalid conversation ID, `401 unauthorized`, `404 not_found`, `413 payload_too_large` (request bodies above 64 KiB), `422 invalid_request`, `500 internal_error`, and `503 service_unavailable`. Internal exceptions are logged server-side without returning details or message contents to clients.
+- `conversation_id`: active conversation identifier.
+- `intent`: basic PHP intent classification.
+- `mode`: `model` or `rule_based`.
+- `response`: generated model text or explicit rule-based response.
+- `context_messages`: number of prior messages passed into the context builder.
+
+Conversation turns are persisted atomically as user/assistant message pairs. History is isolated by authenticated user and conversation ID.
+
+Errors use a stable `error` code. Statuses: `400 invalid_json` or invalid conversation ID, `401 unauthorized`, `404 not_found`, `413 payload_too_large` (request bodies above 64 KiB), `422 invalid_request`, `500 internal_error`, and `503 service_unavailable` or `inference_unavailable`. Internal exceptions are logged server-side without returning details or message contents to clients.
 
 ## Authentication and isolation
 
-`LUMI_API_TOKENS` is a JSON array of `{ "token": "...", "user_id": "..." }` entries. The bearer token must contain at least 32 characters. The user ID is resolved exclusively from this server-side mapping; a client cannot select or override it. Conversation queries always filter by both the resolved user ID and conversation ID, so identical conversation IDs belonging to different users do not share history. Rotate tokens through the hosting provider’s secret manager and serve the API over HTTPS only.
+`LUMI_API_TOKENS` is a JSON array of `{ "token": "...", "user_id": "..." }` entries. The bearer token must contain at least 32 characters. The user ID is resolved exclusively from this server-side mapping; a client cannot select or override it. Conversation queries always filter by both the resolved user ID and conversation ID. Rotate tokens through the hosting provider's secret manager and serve the API over HTTPS only.
 
-This phase does not implement account creation, token issuance, revocation UI, or a sophisticated moderation classifier. Input/output checks are bounded validation, not a complete content policy. The application executes no user-provided tools or commands.
+This phase does not implement account creation, token issuance, revocation UI, sophisticated moderation, streaming responses, or tool execution. Input/output checks are bounded validation, not a complete content policy. See [real inference setup](../development/REAL-INFERENCE.md) for model-server configuration and live verification.
