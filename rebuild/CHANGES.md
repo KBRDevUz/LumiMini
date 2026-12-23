@@ -48,6 +48,15 @@ Branch: rebuild/real-inference-handoff.
 - Added `rebuild/LIVE_INFERENCE_SMOKE.md` with setup, local command and strict PASS criteria.
 - This tooling makes the live check reproducible; it does not itself prove a live model response. The workflow has not been dispatched with real endpoint credentials.
 
+## 2026-12-23 — Inference configuration hardening (separate PR targeting PR #8)
+
+- Added strict validation that `LUMI_INFERENCE_BASE_URL` and `LUMI_INFERENCE_MODEL` are configured together; an API key without an endpoint is rejected instead of silently ignored.
+- Require HTTPS for remote inference endpoints; plain HTTP is limited to `localhost`, `127.0.0.1` and `[::1]` for development.
+- Reject endpoint URLs containing embedded credentials, query parameters or fragments.
+- Added `tests/php/ConfigInferenceValidationTest.php` with 9 focused test methods covering valid and invalid configuration combinations.
+- Initial CI caught a PHP namespace escaping typo. It was corrected; the corrected code passed PHPUnit (26 tests, 55 assertions) in run 51333803922 and PHP 8.2/8.3/8.4 jobs in run 51333798921 on commit `4e9132f469b31bcf07c3f03b9681727e3fc45338`. The clean replay against the latest PR #8 head is being run on a separate branch.
+- This is configuration hardening only. It does not contact a live model and does not prove real inference.
+
 ## Branch divergence
 
 GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40 behind feature/real-inference-phase2 at the latest checked comparison. Do not merge or rebase blindly; review the complete diff first.
