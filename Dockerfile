@@ -9,6 +9,7 @@ FROM base AS dependencies
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json ./
+COPY php ./php
 RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
 FROM base AS runtime
