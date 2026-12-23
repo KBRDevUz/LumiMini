@@ -1,5 +1,17 @@
 # Rebuild change log
 
+## 2026-12-23 — Inference configuration hardening (separate PR targeting PR #8)
+
+Branch: `rebuild/agent-config-validation-current`; starting commit: `e6fe6ed6895aaa67beca7c9113a0dc80c7b1bdd5`.
+
+- Require `LUMI_INFERENCE_BASE_URL` and `LUMI_INFERENCE_MODEL` to be configured together.
+- Reject an inference API key when no endpoint is configured instead of silently ignoring it.
+- Require HTTPS for remote inference endpoints; allow HTTP only for loopback development hosts (`localhost`, `127.0.0.1`, `[::1]`).
+- Reject endpoint URLs containing embedded credentials, query parameters or fragments.
+- Add `tests/php/ConfigInferenceValidationTest.php` with 9 test methods covering valid and invalid inference configuration combinations.
+- This is configuration hardening only. It does not contact a live model and does not prove real inference.
+- Initial CI runs caught an escaped PHP namespace typo; it was corrected in follow-up commits. See TEST_LOG.md for the exact failure and current validation runs.
+
 ## 2026-12-23 — Vercel + PostgreSQL implementation
 
 Branch: rebuild/real-inference-handoff.
