@@ -301,7 +301,7 @@ The final architecture must remain modular, portable and independent of any sing
 
 ## Phase 1 implementation
 
-The current PHP core implementation, API contract, shared-hosting instructions, and explicit capability limits are documented in [`docs/phase-1-status.md`](docs/phase-1-status.md), [`docs/api/http-api.md`](docs/api/http-api.md), and [`docs/deployment/shared-hosting.md`](docs/deployment/shared-hosting.md). The master specification above remains the target architecture; it is not a claim that every planned module has been implemented.
+The PHP-to-Python inference foundation and its current capability limits are documented in docs/phase-1-status.md, docs/api/http-api.md, and rebuild/. A real GGUF model file and separately deployed inference host are still required before Lumi Mini can produce genuine model-generated answers. The master specification remains the target architecture; it is not a claim that every planned module has been completed.
 
 ## License
 

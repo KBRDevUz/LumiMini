@@ -1,26 +1,29 @@
 <?php
-
 declare(strict_types=1);
-
 namespace LumiMini\Tests;
-
 use LumiMini\Cognitive\Orchestrator;
+use LumiMini\Inference\InferenceProvider;
 use LumiMini\Router\IntentRouter;
 use PHPUnit\Framework\TestCase;
 
 final class OrchestratorTest extends TestCase
 {
-    public function testGreetingIsExplicitlyRuleBased(): void
+    public function testUsesInferenceProviderInsteadOfCannedRuleResponse(): void
     {
-        $result = (new Orchestrator(new IntentRouter()))->respond('Hello!');
-        self::assertSame('greeting', $result['intent']);
-        self::assertSame('rule_based', $result['mode']);
-    }
-
-    public function testDoesNotMisrepresentGeneralGeneration(): void
-    {
-        $result = (new Orchestrator(new IntentRouter()))->respond('Explain quantum mechanics');
-        self::assertSame('general_message', $result['intent']);
-        self::assertStringContainsString('cannot yet', $result['response']);
+        $provider = new class implements InferenceProvider {
+            public array $received = [];
+            public function generate(array $messages): string {
+                $this->received = $messages;
+                return 'The capital of Uzbekistan is Tashkent.';
+            }
+        };
+        $result = (new Orchestrator(new IntentRouter(), $provider))->respond('Where is the capital?', [
+            ['role' => 'user', 'content' => 'We are discussing Uzbekistan.'],
+            ['role' => 'assistant', 'content' => 'Understood.'],
+        ]);
+        self::assertSame('The capital of Uzbekistan is Tashkent.', $result['response']);
+        self::assertSame('llama_cpp', $result['mode']);
+        self::assertCount(3, $provider->received);
+        self::assertSame('Where is the capital?', $provider->received[2]['content']);
     }
 }

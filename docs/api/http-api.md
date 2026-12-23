@@ -1,44 +1,45 @@
 # HTTP API
 
-All responses use JSON and are sent with `Cache-Control: no-store`. The API exposes a public liveness endpoint and one authenticated conversation endpoint in Phase 1.
+All responses are JSON with Cache-Control: no-store.
 
-## `GET /health`
+## GET /health
 
-Returns `200` and `{"status":"ok","engine":"lumi-mini-php-core"}`. This is a liveness check only; it does not verify database readiness.
+Returns 200 and {"status":"ok","engine":"lumi-mini-php-core"}. This is a PHP liveness check only; it does not prove that the remote model is ready.
 
-## `POST /v1/chat`
+## POST /v1/chat
 
-Requires `Authorization: Bearer <token>` and `Content-Type: application/json`.
+Requires Authorization: Bearer <token> and Content-Type: application/json.
 
 Request:
 
-```json
-{
-  "message": "Hello",
-  "conversation_id": "optional-client-chosen-id"
-}
-```
+    {"message":"Hello","conversation_id":"optional-client-chosen-id"}
 
-`message` is required, trimmed, non-empty, valid UTF-8 text, and limited by `LUMI_MAX_MESSAGE_LENGTH` (default 4,000 bytes). `conversation_id` is optional; if supplied it must contain 1–64 ASCII letters, digits, underscores, or hyphens. When omitted, the server generates an opaque identifier.
+The message is required, trimmed, valid UTF-8, and limited by LUMI_MAX_MESSAGE_LENGTH (default 4,000 bytes). Optional conversation_id must contain 1–64 ASCII letters, digits, underscores, or hyphens. When omitted, an opaque ID is generated.
 
-Successful response (`200`):
+Successful response:
 
-```json
-{
-  "conversation_id": "generated-or-provided-id",
-  "intent": "greeting",
-  "mode": "rule_based",
-  "response": "Hello. I’m Lumi Mini Core, running in rule-based mode.",
-  "context_messages": 0
-}
-```
+    {
+      "conversation_id": "generated-or-provided-id",
+      "intent": "general_message",
+      "mode": "llama_cpp",
+      "response": "Generated model answer",
+      "context_messages": 0
+    }
 
-Supported intent labels currently include `greeting`, `capability_question`, and `general_message`. General messages receive an explicit limitation notice; no neural text generation is implemented. `context_messages` reports the number of prior messages retrieved for this authenticated user and conversation. Conversation turns are persisted atomically as user/assistant message pairs.
+PHP loads prior messages for the authenticated user/conversation and sends them plus the current user message to the Python inference service. The Python service uses a local GGUF model through llama.cpp. The model is not included in this repository.
 
-Errors use a stable `error` code. Statuses: `400 invalid_json` or invalid conversation ID, `401 unauthorized`, `404 not_found`, `413 payload_too_large` (request bodies above 64 KiB), `422 invalid_request`, `500 internal_error`, and `503 service_unavailable`. Internal exceptions are logged server-side without returning details or message contents to clients.
+Errors: 400 invalid_json/invalid_conversation_id, 401 unauthorized, 404 not_found, 413 payload_too_large, 422 invalid_request, 503 inference_unavailable/service_unavailable, 500 internal_error. Failed inference is not replaced by a canned answer and the failed exchange is not persisted.
+
+## Python service contract
+
+PHP sends POST {LUMI_INFERENCE_URL}/v1/generate with Authorization: Bearer <LUMI_INFERENCE_TOKEN> and JSON {"messages":[{"role":"user","content":"..."}]}. Python returns {"response":"...","model":"local-gguf"}. Python GET /health reports model readiness.
+
+Configure LUMI_INFERENCE_URL, LUMI_INFERENCE_TOKEN (32+ random characters), and LUMI_INFERENCE_TIMEOUT on PHP hosting. Configure LUMI_MODEL_PATH and the same LUMI_INFERENCE_TOKEN on the Python host. Use HTTPS and private networking where possible.
 
 ## Authentication and isolation
 
-`LUMI_API_TOKENS` is a JSON array of `{ "token": "...", "user_id": "..." }` entries. The bearer token must contain at least 32 characters. The user ID is resolved exclusively from this server-side mapping; a client cannot select or override it. Conversation queries always filter by both the resolved user ID and conversation ID, so identical conversation IDs belonging to different users do not share history. Rotate tokens through the hosting provider’s secret manager and serve the API over HTTPS only.
+LUMI_API_TOKENS is a JSON array of token/user_id entries. User identity is resolved only from server-side mapping. Conversation reads are filtered by user ID and conversation ID. The Python service token is a separate service-to-service credential. Never expose either token to clients or commit real secrets.
 
-This phase does not implement account creation, token issuance, revocation UI, or a sophisticated moderation classifier. Input/output checks are bounded validation, not a complete content policy. The application executes no user-provided tools or commands.
+## Honest capability boundary
+
+The Python API and llama.cpp adapter are implemented, but actual generation requires an existing compatible GGUF model file on the inference host. Tests that mock the model prove the HTTP contract only, not model quality or end-to-end deployment.

@@ -6,6 +6,7 @@ namespace LumiMini\Tests;
 
 use LumiMini\API\ApiKernel;
 use LumiMini\Cognitive\Orchestrator;
+use LumiMini\Inference\InferenceProvider;
 use LumiMini\Context\ContextBuilder;
 use LumiMini\Memory\ConversationStore;
 use LumiMini\Router\IntentRouter;
@@ -35,7 +36,7 @@ final class ApiKernelTest extends TestCase
         $this->kernel = new ApiKernel(
             Config::fromEnvironment(),
             new ConversationStore(new PDO('sqlite::memory:')),
-            new Orchestrator(new IntentRouter()),
+            new Orchestrator(new IntentRouter(), new class implements InferenceProvider { public function generate(array $messages): string { return 'Test answer from fake inference.'; } }),
             new SafetyPolicy(),
             new ContextBuilder(),
         );
