@@ -70,6 +70,32 @@ final class ApiKernelTest extends TestCase
         self::assertSame(0, $otherUser['body']['context_messages']);
     }
 
+    public function testInferenceFailureReturns503InsteadOfPersistingFakeAnswer(): void
+    {
+        $kernel = new ApiKernel(
+            Config::fromEnvironment(),
+            new ConversationStore(new PDO('sqlite::memory:')),
+            new Orchestrator(new IntentRouter(), new class implements ChatModel {
+                public function generate(array $messages): string
+                {
+                    throw new InferenceException('model server offline');
+                }
+            }),
+            new SafetyPolicy(),
+            new ContextBuilder(),
+        );
+
+        $result = $kernel->handle(
+            'POST',
+            '/v1/chat',
+            ['Authorization' => 'Bearer ' . $this->tokenA],
+            json_encode(['message' => 'Explain gravity'], JSON_THROW_ON_ERROR),
+        );
+
+        self::assertSame(503, $result['status']);
+        self::assertSame('inference_unavailable', $result['body']['error']);
+    }
+
     /** @return array{status: int, body: array<string, mixed>} */
     private function request(string $token, string $conversationId, string $message): array
     {
