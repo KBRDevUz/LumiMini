@@ -75,8 +75,8 @@ final class ApiKernel
             return ['status' => 400, 'body' => ['error' => 'invalid_json']];
         } catch (\InvalidArgumentException $error) {
             return ['status' => 422, 'body' => ['error' => 'invalid_request', 'message' => $error->getMessage()]];
-        } catch (RuntimeException $error) {
-            error_log('Lumi Mini inference or storage failure: ' . $error::class);
+        } catch (InferenceException $error) {
+            error_log('Lumi Mini inference failure: ' . $error::class);
             return ['status' => 503, 'body' => ['error' => 'inference_unavailable']];
         } catch (Throwable $error) {
             error_log('Lumi Mini request failed: ' . $error::class);
