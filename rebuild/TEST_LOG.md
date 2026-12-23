@@ -30,3 +30,9 @@
 2. A real OpenAI-compatible inference endpoint and model ID must be configured in the deployed service.
 3. Configure GitHub Actions secrets LUMI_SMOKE_API_URL and LUMI_SMOKE_API_TOKEN before expecting the live workflow to run its HTTP checks.
 4. Live inference must return a meaningful novel answer with mode=model and preserve context in follow-up turns.
+
+## CI results for agent/conversation-quality
+
+- GitHub Actions run 51375105313: PHP 8.2, 8.3 and 8.4 PHPUnit jobs PASS; FrankenPHP image build step PASS. Run: https://github.com/KBRDevUz/LumiMini/actions/runs/51375105313
+- GitHub Actions run 51375105334: PostgreSQL-enabled PHPUnit workflow PASS. Run: https://github.com/KBRDevUz/LumiMini/actions/runs/51375105334
+- GitHub Actions run 51375105184: live-test PHP syntax PASS. The real model HTTP smoke and quality-evaluation steps were SKIPPED because the required repository secrets were not configured. This is not a live inference or quality PASS.
