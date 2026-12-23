@@ -3,14 +3,15 @@
 This directory is the handoff area for the real-inference rebuild. Read these files in order:
 
 1. [PROJECT_STATUS.md](PROJECT_STATUS.md) — verified current state and known gaps.
-2. [WORKSPACE_MAP.md](WORKSPACE_MAP.md) — where the current coordinator works, which environments are unknown, and how agents coordinate.
-3. [AGENT_TASKS.md](AGENT_TASKS.md) — scoped tasks, owners and blockers for other AI agents.
-4. [OWNER_GUIDE.md](OWNER_GUIDE.md) — what the project owner can do independently and how to delegate.
-5. [TEST_LOG.md](TEST_LOG.md) — actual CI runs, syntax checks and pending verification.
-5. [ARCHITECTURE.md](ARCHITECTURE.md) — current PHP core and inference boundary.
-6. [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) — Vercel container, PostgreSQL and environment setup.\n7. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
-8. [CHANGES.md](CHANGES.md) — implementation and validation log.
-9. [AI_HANDOFF.md](AI_HANDOFF.md) — rules and next tasks for another AI/developer.
+2. [WORKSPACE_MAP.md](WORKSPACE_MAP.md) — agent environments and coordination.
+3. [AGENT_TASKS.md](AGENT_TASKS.md) — scoped tasks, owners and blockers.
+4. [OWNER_GUIDE.md](OWNER_GUIDE.md) — what the project owner can do independently.
+5. [TEST_LOG.md](TEST_LOG.md) — actual CI runs and pending verification.
+6. [ARCHITECTURE.md](ARCHITECTURE.md) — current PHP core and inference boundary.
+7. [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) — Vercel container, PostgreSQL and environment setup.
+8. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
+9. [CHANGES.md](CHANGES.md) — implementation and validation log.
+10. [AI_HANDOFF.md](AI_HANDOFF.md) — rules and next tasks for another AI/developer.
 
 ## Where this work is happening
 
@@ -22,4 +23,4 @@ The repository has a PHP-first chat API and an OpenAI-compatible HTTP adapter. T
 
 ## Branch
 
-This handoff lives on `rebuild/real-inference-handoff`, based on `feature/real-inference-phase2`. Runtime source changes are kept small and separately documented. Do not merge into `main` until CI and review pass.
+This handoff lives on `rebuild/real-inference-handoff`. Runtime source changes are kept small and separately documented. Do not merge into `main` until CI and review pass.
