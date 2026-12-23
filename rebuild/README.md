@@ -7,9 +7,9 @@ This directory is the handoff area for the real-inference rebuild. Read these fi
 3. [AGENT_TASKS.md](AGENT_TASKS.md) — scoped tasks, owners and blockers for other AI agents.
 4. [OWNER_GUIDE.md](OWNER_GUIDE.md) — what the project owner can do independently and how to delegate.
 5. [ARCHITECTURE.md](ARCHITECTURE.md) — current PHP core and inference boundary.
-6. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
-7. [CHANGES.md](CHANGES.md) — implementation and validation log.
-8. [AI_HANDOFF.md](AI_HANDOFF.md) — rules and next tasks for another AI/developer.
+6. [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) — Vercel container, PostgreSQL and environment setup.\n7. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
+8. [CHANGES.md](CHANGES.md) — implementation and validation log.
+9. [AI_HANDOFF.md](AI_HANDOFF.md) — rules and next tasks for another AI/developer.
 
 ## Where this work is happening
 
