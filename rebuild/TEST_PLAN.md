@@ -47,7 +47,7 @@ Then test authenticated POST /v1/chat with a disposable PostgreSQL database.
 Vercel Preview acceptance:
 - Container preset selected and Dockerfile detected.
 - Container listens on configured PORT.
-- GET /health returns 200.
+- GET /health returns 200 without claiming database readiness.\n- GET /ready returns 200 only after database initialization and SELECT 1.
 - Missing LUMI_DATABASE_DSN fails closed on Vercel.
 - Valid PostgreSQL credentials initialize schema and preserve history across instances/redeploys.
 - Secrets are configured only in Vercel settings, never committed.
