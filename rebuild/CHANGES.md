@@ -42,7 +42,7 @@ Branch: rebuild/real-inference-handoff.
 
 ### Branch divergence
 
-GitHub compare reports rebuild/real-inference-handoff is 84 commits ahead and 40 behind feature/real-inference-phase2 at the latest check. Do not merge or rebase blindly; review the complete diff first.
+GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40 behind feature/real-inference-phase2 at the latest check. Do not merge or rebase blindly; review the complete diff first.
 
 ## Remaining blockers
 
