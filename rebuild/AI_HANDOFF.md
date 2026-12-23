@@ -1,58 +1,74 @@
-# Handoff instructions for the next AI/developer
+# Handoff instructions for every AI/developer
 
-You are continuing Lumi Mini. Before editing, read `rebuild/README.md`, `PROJECT_STATUS.md`, `WORKSPACE_MAP.md`, `AGENT_TASKS.md`, and `TEST_PLAN.md`.
+You are helping with Lumi Mini. Read these files first: README.md, PROJECT_STATUS.md, WORKSPACE_MAP.md, AGENT_TASKS.md, ARCHITECTURE.md, TEST_PLAN.md and CHANGES.md.
 
-## Where the current coordinator is working
+## Current coordinator workspace
 
-The current coordinator is ChatGPT in a remote tool environment, editing the repository through the GitHub API on `rebuild/real-inference-handoff`. It is not running on the user's Windows PC, has no attached local checkout, no GPU/model weights and no configured inference endpoint. Other agents' locations are unknown; do not assume or invent them. Every agent must report its environment, branch and task in `WORKSPACE_MAP.md`.
+- Agent: ChatGPT (GPT-6).
+- Work environment: ChatGPT-hosted remote tools; GitHub API used to edit this repository.
+- Repository: KBRDevUz/LumiMini.
+- Active branch: rebuild/real-inference-handoff.
+- Not running on the user's Windows PC; no local checkout is attached.
+- No Vercel account authorization, PostgreSQL credentials, inference endpoint, GPU or model weights are available.
+- ChatGPT can keep coding, reviewing, writing tests and updating CI/docs. Deployment and live inference require external resources.
 
-## Non-negotiable facts
+## Current architecture
 
-1. Core is PHP-first and requires PHP 8.2+ with PDO SQLite.
-2. Model interface: `LumiMini\\Cognitive\\ChatModel`.
-3. HTTP adapter: `OpenAiCompatibleChatModel`.
-4. Adapter expects OpenAI-compatible `POST /chat/completions`.
-5. PHP app is not itself a trained neural model and does not include model weights.
-6. Without inference configuration, orchestrator intentionally returns deterministic rule-based replies.
-7. `mode=model` is the signal for model-generated text; `mode=rule_based` is not a successful neural-inference test.
-8. Never state tests passed unless they were run and actual output inspected.
-9. Existing adapter mock tests do not prove a real endpoint is available.
+- PHP 8.2+ is the API/orchestration layer.
+- Storage contract: ConversationRepository.
+- Local development store: ConversationStore using SQLite.
+- Vercel store: PostgresConversationStore using PostgreSQL.
+- Model contract: ChatModel.
+- HTTP model adapter: OpenAiCompatibleChatModel.
+- Adapter calls {LUMI_INFERENCE_BASE_URL}/chat/completions.
+- Vercel container: FrankenPHP + Caddy; root Dockerfile, Caddyfile and vercel.json.
+- The model itself is not included in the PHP image.
 
-## Current CI finding
+## Rules and facts
 
-The first GitHub Actions run installed Composer dependencies successfully but failed the PHP syntax step because the namespace in `StreamHttpTransport.php` had been written with an extra backslash. That defect was corrected in commit `a3f870ecdf4410a9744d407cb811f6ca49996447`. The corrected commit's workflow result has not yet been observed; check GitHub Actions before proceeding. Do not mark CI green based only on the correction.
+1. Vercel production must use LUMI_DATABASE_DSN=pgsql:...; local SQLite fallback is disabled when VERCEL=1.
+2. Never treat a Vercel container filesystem as durable storage.
+3. Without inference configuration, the app uses deterministic rule-based responses; this is not AI generation.
+4. mode=model plus a meaningful response to a novel prompt is required for live-inference acceptance.
+5. Never claim a test passed unless you ran it and inspected the result.
+6. Mock tests do not prove a model endpoint is reachable.
+7. Keep secrets in environment settings; never ask the user to paste them into chat or commit them.
+8. Never silently convert model errors into successful canned answers.
+9. Do not run model-generated commands or execute user-provided code.
+10. Keep per-user history isolation intact.
 
-## Work order
+## Task ownership
 
-1. Inspect the full branch and git history before editing.
-2. Check the latest CI run and logs.
-3. Run tests and record exact results.
-4. Inspect transport, inference exception, config validation, API error mapping and inference tests.
-5. Add deterministic adapter unit tests using a fake HTTP transport.
-6. Ensure provider failures never silently fall back to canned text while reporting success.
-7. Add a reproducible local inference setup or document the compatible endpoint.
-8. Run a real end-to-end question against the configured model. Verify the returned text, not just HTTP 200.
-9. Test multi-turn history and cross-user isolation.
-10. Update this folder with changed files, commands, output, gaps and exact next task.
-11. Use a separate branch for separate agents; do not edit the same files concurrently.
+- ChatGPT coordinator: source code, PHP tests, CI, deployment docs and integration once an endpoint is supplied.
+- Project owner: authorize Vercel, create/select PostgreSQL, add secrets and choose inference hosting route.
+- Deployment agent: optional; run Docker build and Vercel Preview if it has account access.
+- Inference agent: optional/needed for self-hosting; deploy model runtime and prove a live response.
+- Other agents: unknown until they report. Do not assume their location, task or progress.
 
-## Coding rules
+## How to help
 
-- Keep PHP as API/orchestration layer unless project specification approves a change.
-- Any Python component must be a separate service with documented HTTP contract, health/readiness endpoint, timeouts and bounded request/response sizes.
-- Do not add a large ML dependency to PHP.
-- Do not claim tokenizer, GGUF, llama.cpp, Hugging Face, Python server or model weights exist unless present and verified.
-- Validate all external input and model output.
-- Treat user content/history as untrusted; keep system policy separate.
-- Never execute arbitrary shell commands, user-provided code or model-generated commands.
-- Keep credentials in environment/secret storage, never docs, commits, logs or fixtures.
-- Keep API errors generic; detailed diagnostics belong in protected logs.
-- Preserve explicit `mode` reporting.
+Accept exactly one item from AGENT_TASKS.md. Use a separate branch. Do not edit the same files as another agent. Before substantial work, report your environment and starting commit. After work, report commit SHA, changed files, commands, exit codes, tests, blockers and next action.
 
-## Required report for every agent
+## Required report
 
-Agent/model, work environment, repository/branch, starting commit, assigned task, changed files, exact commands and exit codes, test output, live inference evidence (if any), blockers, help needed and next action.
+    Agent/model:
+    Work environment (local PC, cloud IDE, VPS, etc.):
+    Repository and branch:
+    Starting commit SHA:
+    Task accepted:
+    Files changed:
+    Commands run:
+    Exit codes and test output:
+    Live model inference? (yes/no; evidence):
+    Blockers:
+    Help needed from:
+    Next action:
 
-## Current next task
+## Current next actions
 
-Check the corrected commit's GitHub Actions result. Then fix any CI failures. The largest product blocker remains the absence of a configured inference endpoint and model ID. Do not declare completion until [TEST_PLAN.md](TEST_PLAN.md) passes.
+1. Coordinator: inspect GitHub Actions on the latest branch commit; fix all failures and record exact results.
+2. Owner: create/connect PostgreSQL and Vercel project; configure secrets privately.
+3. Inference owner: provide an existing compatible endpoint or arrange a separate model host.
+4. Coordinator: run deployed API and live inference acceptance tests when resources exist.
+
+Do not merge into main or call the project production-ready until CI, persistent database and deployment acceptance pass.
