@@ -104,13 +104,17 @@ function sendChat(string $url, string $token, string $conversationId, string $me
     if (!is_string($decoded['response'] ?? null) || trim($decoded['response']) === '') {
         fail('API returned an empty assistant response.');
     }
-    if (($decoded['conversation_id'] ?? null) === '') {
-        fail('API returned an empty conversation_id.');
+    if (($decoded['conversation_id'] ?? null) !== $conversationId) {
+        fail('API did not preserve the requested conversation_id.');
+    }
+    if (!is_int($decoded['context_messages'] ?? null)) {
+        fail('API response did not expose a valid context_messages count.');
     }
 
     return [
         'response' => trim($decoded['response']),
-        'conversation_id' => $decoded['conversation_id'] ?? null,
+        'conversation_id' => $decoded['conversation_id'],
+        'context_messages' => $decoded['context_messages'],
         'latency_ms' => $latencyMs,
     ];
 }
