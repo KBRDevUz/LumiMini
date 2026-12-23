@@ -1,0 +1,54 @@
+name: Lumi Mini endpoint connectivity diagnostic
+
+on:
+  push:
+    branches:
+      - "rebuild/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  endpoint-connectivity:
+    name: Authenticated endpoint connectivity (redacted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check required secrets
+        id: preflight
+        shell: bash
+        env:
+          LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        run: |
+          if [[ -z "$LUMI_SMOKE_API_URL" || -z "$LUMI_SMOKE_API_TOKEN" ]]; then
+            echo "::error::Required endpoint secrets are missing."
+            exit 2
+          fi
+          echo "Secrets are configured; values will not be printed."
+
+      - name: Send one minimal authenticated API request
+        shell: bash
+        env:
+          LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        run: |
+          set +e
+          curl --silent --show-error \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --max-redirs 0 \
+            --output /dev/null \
+            --write-out $'HTTP_STATUS=%{http_code}\nREMOTE_IP=%{remote_ip}\nTLS_VERIFY=%{ssl_verify_result}\nTOTAL_SECONDS=%{time_total}\n' \
+            --request POST \
+            --header "Accept: application/json" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $LUMI_SMOKE_API_TOKEN" \
+            --data "{\"conversation_id\":\"connectivity_diag_${GITHUB_RUN_ID}\",\"message\":\"Reply with the single word OK.\"}" \
+            "$LUMI_SMOKE_API_URL"
+          status=$?
+          if [[ "$status" -ne 0 ]]; then
+            echo "CURL_EXIT_CODE=$status"
+            exit "$status"
+          fi
