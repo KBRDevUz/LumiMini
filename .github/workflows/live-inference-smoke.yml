@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "rebuild/**"
+      - "agent/**"
   pull_request:
     branches:
       - "rebuild/**"
