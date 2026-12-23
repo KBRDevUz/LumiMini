@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LumiMini\\Runtime;
+namespace LumiMini\Runtime;
 
 use RuntimeException;
 
@@ -31,12 +31,12 @@ final class StreamHttpTransport implements HttpTransport
         ]);
 
         // Read at most one byte beyond the adapter's 64 KiB response limit.
-        // This prevents an untrusted/misconfigured inference endpoint from
-        // forcing PHP to buffer an arbitrarily large response in memory.
+        // This prevents an untrusted inference endpoint from forcing PHP
+        // to buffer an arbitrarily large response in memory.
         $stream = @fopen($url, 'rb', false, $context);
         $responseHeaders = $http_response_header ?? [];
         $status = 0;
-        if (isset($responseHeaders[0]) && preg_match('/\\s([0-9]{3})\\s/', $responseHeaders[0], $matches)) {
+        if (isset($responseHeaders[0]) && preg_match('/\s([0-9]{3})\s/', $responseHeaders[0], $matches)) {
             $status = (int) $matches[1];
         }
 
