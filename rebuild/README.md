@@ -6,6 +6,7 @@ This directory is the handoff area for the real-inference rebuild. Read these fi
 2. [WORKSPACE_MAP.md](WORKSPACE_MAP.md) — where the current coordinator works, which environments are unknown, and how agents coordinate.
 3. [AGENT_TASKS.md](AGENT_TASKS.md) — scoped tasks, owners and blockers for other AI agents.
 4. [OWNER_GUIDE.md](OWNER_GUIDE.md) — what the project owner can do independently and how to delegate.
+5. [TEST_LOG.md](TEST_LOG.md) — actual CI runs, syntax checks and pending verification.
 5. [ARCHITECTURE.md](ARCHITECTURE.md) — current PHP core and inference boundary.
 6. [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) — Vercel container, PostgreSQL and environment setup.\n7. [TEST_PLAN.md](TEST_PLAN.md) — commands and acceptance tests required before calling inference functional.
 8. [CHANGES.md](CHANGES.md) — implementation and validation log.
