@@ -9,7 +9,7 @@ Multiple branches currently contain overlapping inference work. Do not merge all
 
 | Branch / PR | Purpose | Verified CI | Important distinction |
 |---|---|---|---|
-| `feature/real-inference-phase2` / [PR #3](https://github.com/KBRDevUz/LumiMini/pull/3) | PHP ChatModel adapter that calls a self-hosted llama.cpp OpenAI-compatible endpoint; GGUF deployment guide | PHP 8.2, PHPUnit 11.5.58: 12 tests / 29 assertions passed | This branch uses direct PHP → llama.cpp HTTP. |
+| `feature/real-inference-phase2` / [PR #3](https://github.com/KBRDevUz/LumiMini/pull/3) | PHP ChatModel adapter that calls a self-hosted llama.cpp OpenAI-compatible endpoint; GGUF deployment guide | PHP 8.2, PHPUnit 11.5.58: 14 tests / 32 assertions passed | This branch uses direct PHP → llama.cpp HTTP. |
 | `feat/python-inference-v1` / [PR #2](https://github.com/KBRDevUz/LumiMini/pull/2) | FastAPI service using `llama-cpp-python` to load a local GGUF model; PHP PythonInferenceProvider | PHP: 6 tests / 12 assertions; Python: 4 passed | This branch follows the spec's PHP → Python FastAPI → llama.cpp binding architecture. |
 | `feature/real-inference-provider` / [PR #4](https://github.com/KBRDevUz/LumiMini/pull/4) | Alternative generic PHP OpenAI-compatible adapter and work log | PHP 8.2, PHPUnit 11.5.58: 11 tests / 24 assertions passed | Overlaps with PR #3's PHP adapter. Compare before merging; do not duplicate both adapters without a reason. |
 | `rebuild/real-inference-handoff` / [PR #5](https://github.com/KBRDevUz/LumiMini/pull/5) | Documentation-only handoff and test plan | PHP workflow passed | Based on the PHP adapter work; overlaps with the `rebuild/` docs in PR #3. |
