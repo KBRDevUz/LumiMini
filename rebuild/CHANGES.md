@@ -10,7 +10,7 @@ Branch: `rebuild/agent-config-validation-current`; starting commit: `e6fe6ed6895
 - Reject endpoint URLs containing embedded credentials, query parameters or fragments.
 - Add `tests/php/ConfigInferenceValidationTest.php` with 9 test methods covering valid and invalid inference configuration combinations.
 - This is configuration hardening only. It does not contact a live model and does not prove real inference.
-- Initial CI runs caught an escaped PHP namespace typo; it was corrected in follow-up commits. See TEST_LOG.md for the exact failure and current validation runs.
+- Initial CI runs caught an escaped PHP namespace typo; it was corrected in follow-up commits. The corrected code passed PHPUnit on commit 4e9132f469b31bcf07c3f03b9681727e3fc45338 (run 51333803922): 26 tests, 55 assertions. PHP 8.2/8.3/8.4 jobs have passed on that commit; the FrankenPHP container job was still running at the last check. See TEST_LOG.md for the clean replay against the current PR #8 head.
 
 ## 2026-12-23 — Vercel + PostgreSQL implementation
 
