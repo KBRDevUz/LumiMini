@@ -20,7 +20,7 @@ final class OpenAICompatibleChatModel implements ChatModel
             throw new InferenceException('The inference endpoint must be an absolute HTTP(S) URL.');
         }
         if ($model === '') {
-            throw new RuntimeException('The inference model name is required.');
+            throw new InferenceException('The inference model name is required.');
         }
         $this->transport = $transport ?? new NativeHttpTransport();
     }
@@ -49,18 +49,18 @@ final class OpenAICompatibleChatModel implements ChatModel
             throw new InferenceException('Inference endpoint request failed.', 0, $error);
         }
         if ($result['status'] < 200 || $result['status'] >= 300) {
-            throw new RuntimeException('Inference endpoint returned an unsuccessful HTTP status.');
+            throw new InferenceException('Inference endpoint returned an unsuccessful HTTP status.');
         }
 
         try {
             $data = json_decode($result['body'], true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException $error) {
-            throw new RuntimeException('Inference endpoint returned invalid JSON.', 0, $error);
+            throw new InferenceException('Inference endpoint returned invalid JSON.', 0, $error);
         }
 
         $content = $data['choices'][0]['message']['content'] ?? null;
         if (!is_string($content) || trim($content) === '') {
-            throw new RuntimeException('Inference endpoint returned no assistant text.');
+            throw new InferenceException('Inference endpoint returned no assistant text.');
         }
 
         return trim($content);
