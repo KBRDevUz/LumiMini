@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LumiMini\Runtime;
 
+use LumiMini\Cognitive\SystemPrompt;
 use RuntimeException;
 
 final class Config
@@ -63,8 +64,7 @@ final class Config
             $model,
             self::optionalString('LUMI_INFERENCE_API_KEY'),
             min(self::positiveInt('LUMI_INFERENCE_TIMEOUT_SECONDS', 45), 120),
-            self::optionalString('LUMI_SYSTEM_PROMPT')
-                ?? 'You are Lumi Mini, a helpful conversational assistant. Answer the user directly, accurately, and in the language they use. Do not claim to have tools or knowledge you do not have.',
+            self::optionalString('LUMI_SYSTEM_PROMPT') ?? SystemPrompt::DEFAULT,
         );
     }
 
