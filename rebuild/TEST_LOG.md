@@ -40,3 +40,20 @@
 3. Vercel Preview must pass /health, /ready and authenticated chat persistence checks.
 4. Configure GitHub Actions secrets `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN`, then manually dispatch `Lumi Mini live inference smoke test`.
 5. Live inference must return a meaningful novel answer with mode=model and preserve context in the follow-up.
+
+## 2026-12-23 — live inference smoke-test hardening
+
+- Existing live acceptance script reviewed and hardened on `agent/chatgpt-live-inference-smoke-v2`.
+- Added stable conversation-ID validation and a minimum of two prior context messages on the second turn.
+- Added pull-request syntax validation; real HTTP calls are not made from pull-request CI.
+- New syntax workflow result: PENDING until GitHub Actions runs for the stacked PR.
+- Live model acceptance: NOT RUN. The required `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN` secrets and a configured inference endpoint are not available in this session.
+- No mock result is recorded as live inference evidence.
+
+### Follow-up CI result — run 51334254085
+
+- Workflow: Live inference smoke test.
+- Commit: `8c90005243d65bd6f716af175ba67e96bf22186c`.
+- PHP syntax job: PASS; `php -l scripts/live-inference-smoke.php` completed successfully.
+- Live HTTP job: job completed, but the API call step was SKIPPED because the required repository secrets were not configured. This is not a live inference PASS.
+- Live model response: still NOT VERIFIED; endpoint URL, test token and provider-side model evidence are unavailable.

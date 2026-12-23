@@ -4,12 +4,12 @@ This is an actual HTTP acceptance probe for a deployed Lumi Mini API. It does no
 
 ## Required private configuration
 
-Configure these as GitHub Actions repository secrets before pushing to the rebuild branch. The workflow runs on pushes to `rebuild/**`; it always checks PHP syntax and runs the live requests only when both secrets are present. If they are absent, the live step is explicitly skipped (not marked as a live PASS). `workflow_dispatch` is also enabled once the workflow is available from the repository's default branch:
+Configure these as GitHub Actions repository secrets before pushing to the rebuild branch:
 
 - `LUMI_SMOKE_API_URL`: full deployed API URL ending in `/v1/chat`, for example `https://your-preview.example/v1/chat`.
 - `LUMI_SMOKE_API_TOKEN`: a disposable bearer token mapped to a dedicated test user. Use a token of at least 32 characters.
 
-Do not put either value in source control, PR comments, workflow logs, or chat messages. The workflow only passes them to the script as environment variables.
+Do not put either value in source control, PR comments, workflow logs, or chat messages. The workflow passes them to the script only as environment variables. Public endpoints must use HTTPS; HTTP is accepted only for loopback development.
 
 ## Run locally
 
@@ -21,22 +21,25 @@ LUMI_SMOKE_API_TOKEN='[private test token]' \
 php scripts/live-inference-smoke.php
 ```
 
-HTTP is accepted only for loopback addresses. Public endpoints must use HTTPS.
-
 ## What constitutes PASS
 
 The script sends two real requests to the deployed API using the same generated conversation ID:
 
-1. A novel science question that asks the model to include the exact phrase `Rayleigh scattering`.
-2. A follow-up asking the model to recall that phrase from the previous turn. The API must report at least two prior context messages on this second request.
+1. A novel science question that asks the model to explain why the daytime sky appears blue and include the exact phrase `Rayleigh scattering`.
+2. A follow-up asking the model to recall that phrase from the previous answer.
 
-Both responses must return HTTP 200, contain non-empty text, and report `mode=model`. The expected phrase must appear in both answers. A `rule_based` response fails. An API error, malformed JSON, oversized response, or missing context also fails.
+Both responses must return HTTP 200, contain non-empty text, and report `mode=model`. The first answer must address the question and include the phrase. The follow-up must recall it, retain the same conversation ID, and report at least two prior context messages. A `rule_based` response, changed conversation ID, API error, malformed JSON, oversized response, or missing context fails.
 
-The script prints only status, conversation ID and latency values. It does not print the bearer token or full answer text.
+The script prints only status, conversation ID, context counts and latency values. It does not print the bearer token or full answer text.
 
-## Current evidence status
+## Run in GitHub Actions
 
-- Script added: acceptance procedure is reproducible.
-- CI syntax validation: pending the workflow run for the commit containing this file.
-- Live model response: **NOT RUN / NOT VERIFIED** until the owner configures the two GitHub secrets and dispatches the workflow.
-- A successful PHP unit test or fake-transport test must never be substituted for this live acceptance result.
+The workflow always runs PHP syntax validation on push and pull-request events for `rebuild/**`. On pushes, it runs the real HTTP acceptance check only when both secrets are configured; otherwise it emits an explicit notice and does not claim PASS. Manual dispatch requires both secrets and fails closed when either is missing.
+
+## Evidence and limitations
+
+A PASS establishes that the deployed Lumi Mini API returned `mode=model`, generated an answer to a novel question, and used conversation history for a follow-up. This is stronger than a mock adapter test.
+
+It is **not cryptographic proof** of which model weights served the request: an arbitrary endpoint could imitate the API response. For a defensible model identity claim, also retain redacted inference-provider/server logs showing the configured model ID and successful generation. Do not log prompts from real users, bearer tokens, API keys, database credentials, or full conversation content.
+
+The smoke test creates one short test conversation in the configured database. The current API has no conversation-delete endpoint, so use a dedicated test user/token and apply the project's retention policy.

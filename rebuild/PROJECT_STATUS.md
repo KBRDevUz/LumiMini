@@ -49,3 +49,10 @@
 4. Optional parallel reviewer: inspect PostgreSQL/Vercel implementation on a separate branch.
 
 Do not call the project production-ready until Vercel Preview, persistent database and live model acceptance all pass.
+
+## Live inference QA update — 2026-12-23
+
+- The existing real HTTP smoke probe was hardened on stacked PR #12: same conversation ID, follow-up context count of at least two, and stronger first-turn content checks.
+- PHP syntax validation passed in GitHub Actions run 51334254085 (commit 8c90005243d65bd6f716af175ba67e96bf22186c).
+- The workflow's live HTTP step was skipped because the private test endpoint/token secrets were absent. This is not evidence of a real model response.
+- Live model inference and model-weight identity remain NOT VERIFIED.
