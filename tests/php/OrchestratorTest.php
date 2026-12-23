@@ -26,6 +26,28 @@ final class OrchestratorTest extends TestCase
         self::assertSame('rule_based', $result['mode']);
     }
 
+
+    public function testDefaultSystemPromptRequiresNaturalLanguageAndHonestContextualAnswers(): void
+    {
+        $model = new class implements ChatModel {
+            public array $messages = [];
+
+            public function generate(array $messages): string
+            {
+                $this->messages = $messages;
+                return 'A helpful answer.';
+            }
+        };
+
+        (new Orchestrator(new IntentRouter(), $model))->respond('Salom, yaxshimisan?');
+
+        self::assertSame('system', $model->messages[0]['role']);
+        self::assertStringContainsString('same language', strtolower($model->messages[0]['content']));
+        self::assertStringContainsString('conversation history', strtolower($model->messages[0]['content']));
+        self::assertStringContainsString('never invent', strtolower($model->messages[0]['content']));
+        self::assertStringContainsString('directly', strtolower($model->messages[0]['content']));
+    }
+
     public function testConfiguredModelReceivesHistoryAndLatestMessage(): void
     {
         $model = new class implements ChatModel {
