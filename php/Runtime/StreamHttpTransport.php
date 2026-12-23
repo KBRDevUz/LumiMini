@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace LumiMini\Runtime;
+namespace LumiMini\\Runtime;
 
 use RuntimeException;
 
 final class StreamHttpTransport implements HttpTransport
 {
+    private const MAX_RESPONSE_BYTES = 65537;
+
     public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
     {
         $headerLines = [];
@@ -28,17 +30,34 @@ final class StreamHttpTransport implements HttpTransport
             ],
         ]);
 
-        $responseBody = @file_get_contents($url, false, $context);
+        // Read at most one byte beyond the adapter's 64 KiB response limit.
+        // This prevents an untrusted/misconfigured inference endpoint from
+        // forcing PHP to buffer an arbitrarily large response in memory.
+        $stream = @fopen($url, 'rb', false, $context);
         $responseHeaders = $http_response_header ?? [];
         $status = 0;
-        if (isset($responseHeaders[0]) && preg_match('/\s([0-9]{3})\s/', $responseHeaders[0], $matches)) {
+        if (isset($responseHeaders[0]) && preg_match('/\\s([0-9]{3})\\s/', $responseHeaders[0], $matches)) {
             $status = (int) $matches[1];
         }
 
-        if ($responseBody === false && $status === 0) {
-            throw new RuntimeException('Unable to reach the configured inference service.');
+        if ($stream === false) {
+            if ($status === 0) {
+                throw new RuntimeException('Unable to reach the configured inference service.');
+            }
+
+            return ['status' => $status, 'body' => ''];
         }
 
-        return ['status' => $status, 'body' => is_string($responseBody) ? $responseBody : ''];
+        try {
+            $responseBody = stream_get_contents($stream, self::MAX_RESPONSE_BYTES);
+        } finally {
+            fclose($stream);
+        }
+
+        if ($responseBody === false) {
+            throw new RuntimeException('Unable to read the inference service response.');
+        }
+
+        return ['status' => $status, 'body' => $responseBody];
     }
 }
