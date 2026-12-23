@@ -23,9 +23,14 @@ This is a behavior target, not a claim that Lumi Mini is the same model as ChatG
 
 ## Test evidence
 
-The unit test and PHP syntax checks are intended to run in the repository's PHP CI workflow on pushes to `feature/**` and `rebuild/**`. Record the resulting workflow run and exact status here after it completes.
+The unit test and PHP syntax checks completed successfully on commit `f4384dd4d5c0619d946650a7ff4445af31029f53`:
 
-The live HTTP test requires private `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN` secrets for a deployed API configured with a real inference endpoint. If those secrets are absent, live inference is **NOT RUN**, not PASS. No real endpoint credentials or model host were available to this session, so no genuine model response is claimed.
+- PHP CI run [51374676235](https://github.com/KBRDevUz/LumiMini/actions/runs/51374676235): PHP 8.2, 8.3 and 8.4 PHPUnit jobs PASS; FrankenPHP container build PASS.
+- PHP tests run [51374676216](https://github.com/KBRDevUz/LumiMini/actions/runs/51374676216): PASS, including the PostgreSQL service workflow.
+- PR validation run [51374685926](https://github.com/KBRDevUz/LumiMini/actions/runs/51374685926): PASS.
+- PHP 8.2 PHPUnit output: 19 tests, 43 assertions, 2 skipped. The optional PostgreSQL tests are covered by the separate PostgreSQL-enabled workflow.
+
+The live HTTP test requires private `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN` secrets for a deployed API configured with a real inference endpoint. Live workflow run [51374676202](https://github.com/KBRDevUz/LumiMini/actions/runs/51374676202) completed its syntax and secret-preflight checks, but the actual API request was **SKIPPED** because the secrets are absent. Live inference is therefore **NOT RUN**, not PASS. No real endpoint credentials or model host were available to this session, so no genuine model response is claimed.
 
 ## Remaining quality work
 
