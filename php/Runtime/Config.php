@@ -50,8 +50,8 @@ final class Config
         if ($baseUrl !== null && $model === null) {
             throw new RuntimeException('LUMI_INFERENCE_MODEL is required when inference is configured.');
         }
-        if ($baseUrl !== null && !filter_var($baseUrl, FILTER_VALIDATE_URL)) {
-            throw new RuntimeException('LUMI_INFERENCE_BASE_URL must be a valid absolute URL.');
+        if ($baseUrl !== null) {
+            self::validateInferenceBaseUrl($baseUrl);
         }
 
         return new self(
@@ -82,6 +82,23 @@ final class Config
             }
         }
         return null;
+    }
+
+    private static function validateInferenceBaseUrl(string $url): void
+    {
+        $parts = parse_url($url);
+        if (!filter_var($url, FILTER_VALIDATE_URL)
+            || !is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])) {
+            throw new RuntimeException(
+                'LUMI_INFERENCE_BASE_URL must be an absolute HTTP(S) URL without credentials, query, or fragment.',
+            );
+        }
     }
 
     private static function optionalString(string $name): ?string
