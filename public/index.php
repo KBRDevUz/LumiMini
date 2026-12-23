@@ -34,10 +34,19 @@ try {
     $database->exec('PRAGMA journal_mode = WAL');
     $database->exec('PRAGMA synchronous = NORMAL');
 
+    $model = $config->inferenceUrl !== null && $config->inferenceModel !== null
+        ? new OpenAICompatibleChatModel(
+            $config->inferenceUrl,
+            $config->inferenceModel,
+            $config->inferenceApiKey,
+            $config->inferenceTimeout,
+        )
+        : null;
+
     $kernel = new ApiKernel(
         $config,
         new ConversationStore($database),
-        new Orchestrator(new IntentRouter()),
+        new Orchestrator(new IntentRouter(), $model),
         new SafetyPolicy(),
         new ContextBuilder(),
     );
