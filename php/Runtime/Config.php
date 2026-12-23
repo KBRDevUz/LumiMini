@@ -47,12 +47,8 @@ final class Config
         $databasePath = getenv('LUMI_DATABASE_PATH');
         $baseUrl = self::optionalString('LUMI_INFERENCE_BASE_URL');
         $model = self::optionalString('LUMI_INFERENCE_MODEL');
-        if ($baseUrl !== null && $model === null) {
-            throw new RuntimeException('LUMI_INFERENCE_MODEL is required when inference is configured.');
-        }
-        if ($baseUrl !== null && !filter_var($baseUrl, FILTER_VALIDATE_URL)) {
-            throw new RuntimeException('LUMI_INFERENCE_BASE_URL must be a valid absolute URL.');
-        }
+        $apiKey = self::optionalString('LUMI_INFERENCE_API_KEY');
+        self::validateInferenceConfiguration($baseUrl, $model, $apiKey);
 
         return new self(
             is_string($databasePath) && $databasePath !== '' ? $databasePath : dirname(__DIR__, 2) . '/var/lumi.sqlite',
@@ -61,7 +57,7 @@ final class Config
             min(self::positiveInt('LUMI_CONTEXT_MESSAGE_LIMIT', 8), 50),
             $baseUrl,
             $model,
-            self::optionalString('LUMI_INFERENCE_API_KEY'),
+            $apiKey,
             min(self::positiveInt('LUMI_INFERENCE_TIMEOUT_SECONDS', 45), 120),
             self::optionalString('LUMI_SYSTEM_PROMPT')
                 ?? 'You are Lumi Mini, a helpful conversational assistant. Answer the user directly, accurately, and in the language they use. Do not claim to have tools or knowledge you do not have.',
@@ -82,6 +78,41 @@ final class Config
             }
         }
         return null;
+    }
+
+    private static function validateInferenceConfiguration(?string $baseUrl, ?string $model, ?string $apiKey): void
+    {
+        if ($baseUrl === null) {
+            if ($model !== null || $apiKey !== null) {
+                throw new RuntimeException('LUMI_INFERENCE_BASE_URL is required when a model or inference API key is configured.');
+            }
+
+            return;
+        }
+
+        if ($model === null) {
+            throw new RuntimeException('LUMI_INFERENCE_MODEL is required when inference is configured.');
+        }
+
+        if (!filter_var($baseUrl, FILTER_VALIDATE_URL)) {
+            throw new RuntimeException('LUMI_INFERENCE_BASE_URL must be a valid absolute URL.');
+        }
+
+        $parts = parse_url($baseUrl);
+        if (!is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])) {
+            throw new RuntimeException('LUMI_INFERENCE_BASE_URL must not contain credentials, a query, or a fragment.');
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $host = strtolower($parts['host']);
+        if ($scheme !== 'https' && !($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true))) {
+            throw new RuntimeException('LUMI_INFERENCE_BASE_URL must use HTTPS; HTTP is allowed only for loopback development hosts.');
+        }
     }
 
     private static function optionalString(string $name): ?string
