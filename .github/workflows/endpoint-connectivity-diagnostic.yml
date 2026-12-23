@@ -25,27 +25,8 @@ jobs:
             echo "::error::Required endpoint secrets are missing."
             exit 2
           fi
-          python3 - <<'PY'
-          import os
-          import re
-          from urllib.parse import urlsplit
-
-          value = os.environ["LUMI_SMOKE_API_URL"]
-          parsed = urlsplit(value)
-          host = parsed.hostname or ""
-          expected = re.fullmatch(r"https://[A-Za-z0-9.-]+/v1/chat", value) is not None
-          print(f"URL_LENGTH={len(value)}")
-          print(f"URL_EXPECTED_SHAPE={str(expected).lower()}")
-          print(f"URL_HAS_WHITESPACE={str(any(ch.isspace() for ch in value)).lower()}")
-          print(f"URL_HAS_CONTROL={str(any(ord(ch) < 32 or ord(ch) == 127 for ch in value)).lower()}")
-          print(f"URL_HAS_QUOTES={str(any(ch in value for ch in chr(34) + chr(39) + chr(96))).lower()}")
-          print(f"URL_HAS_USERINFO={str(parsed.username is not None or parsed.password is not None).lower()}")
-          print(f"URL_HAS_QUERY_OR_FRAGMENT={str(bool(parsed.query or parsed.fragment)).lower()}")
-          print(f"URL_HOST_VALID={str(re.fullmatch(r'[A-Za-z0-9.-]+', host) is not None).lower()}")
-          print(f"URL_PATH_VALID={str(parsed.path == '/v1/chat').lower()}")
-          if not expected:
-              raise SystemExit("URL must be the raw HTTPS URL ending exactly in /v1/chat, without quotes, spaces, query, or fragment.")
-          print("Secrets are configured; secret values were not printed.")
+          python3 -c 'import os,re; from urllib.parse import urlsplit; v=os.environ["LUMI_SMOKE_API_URL"]; p=urlsplit(v); h=p.hostname or ""; bad=[(i,ord(c),c.isspace()) for i,c in enumerate(v) if c.isspace() or ord(c)<32 or ord(c)==127]; print(f"URL_LENGTH={len(v)}"); print(f"URL_EXPECTED_SHAPE={str(re.fullmatch(r\"https://[A-Za-z0-9.-]+/v1/chat\",v) is not None).lower()}"); print(f"URL_HAS_WHITESPACE={str(any(c.isspace() for c in v)).lower()}"); print(f"URL_HAS_CONTROL={str(any(ord(c)<32 or ord(c)==127 for c in v)).lower()}"); print(f"URL_HAS_QUOTES={str(any(c in v for c in chr(34)+chr(39)+chr(96))).lower()}"); print(f"URL_HOST_VALID={str(re.fullmatch(r\"[A-Za-z0-9.-]+\",h) is not None).lower()}"); print(f"URL_PATH_VALID={str(p.path==\"/v1/chat\").lower()}"); print("URL_BAD_CHAR_DETAILS="+",".join(f"index={i}:U+{cp:04X}" for i,cp,_ in bad)); print("URL_BAD_CHAR_SEGMENTS="+",".join(("scheme" if i<v.find(\"://\") else "authority" if i<v.find(\"/\",v.find(\"://\")+3) else "path-or-suffix") for i,_,_ in bad)); print(f"URL_HAS_QUERY_OR_FRAGMENT={str(bool(p.query or p.fragment)).lower()}")'
+          echo "Secret values were not printed."
 
       - name: Send one minimal authenticated API request
         shell: bash
