@@ -1,0 +1,31 @@
+name: Lumi Mini live inference smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-inference:
+    name: Real model HTTP acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+
+      - name: Check smoke-test syntax
+        run: php -l scripts/live-inference-smoke.php
+
+      - name: Call deployed Lumi Mini API and verify real model mode
+        env:
+          LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        run: php scripts/live-inference-smoke.php
