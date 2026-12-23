@@ -4,7 +4,7 @@
 
 - Added 9 focused PHPUnit test methods for inference environment configuration.
 - First CI attempt failed because a PHP namespace was accidentally double-escaped; the syntax checker and PHPUnit identified the parse error. The typo was corrected; this failure is recorded, not hidden.
-- Corrected code passed PHPUnit: **26 tests, 55 assertions** (run 51333803922, commit `4e9132f469b31bcf07c3f03e737d3d4bbff2ed1c`).
+- Corrected code passed PHPUnit: **26 tests, 55 assertions** (run 51333803922, commit `4e9132f469b31bcf07c3f03b9681727e3fc45338`).
 - PHP 8.2, 8.3 and 8.4 matrix jobs passed on the same commit in run 51333798921; FrankenPHP build was still running at the last inspection.
 - A clean replay on the current PR #8 head is being run on branch `rebuild/config-validation-pr8-head`; inspect its latest runs before merge.
 - No live inference request was made. Unit tests do not prove a model endpoint is reachable.
