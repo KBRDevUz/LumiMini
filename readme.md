@@ -1,308 +1,132 @@
 # LUMI MINI — MASTER ENGINEERING SPECIFICATION
 
-## Project Identity
+## Project identity
 
-Name: Lumi Mini  
-Type: Independent Lightweight AI Engine  
-Primary Language: PHP  
-Secondary Language: Python  
-Primary Infrastructure: Shared Hosting  
-Remote Infrastructure: Vercel / Remote Linux Services  
-Repository: Private GitHub Repository
+- Name: Lumi Mini
+- Type: PHP-first conversational engine with optional self-hosted neural inference
+- Primary language: PHP 8.2+
+- Secondary language: Python 3.12+ for independent computational services only
+- Primary infrastructure: shared hosting
+- Model infrastructure: separate private inference server
+- Repository: https://github.com/KBRDevUz/LumiMini
 
-## 1. Fundamental Architecture
+## Architecture rules
 
-Lumi Mini MUST be a PHP-first independent AI engine.
+PHP owns the application lifecycle, HTTP API, authentication, orchestration, context, memory, safety validation, configuration, and persistence. Do not migrate the core to Python or require Python on shared hosting.
 
-PHP is the primary implementation language and must own the main application lifecycle, request processing, internal orchestration, memory management, context management, API management and system configuration.
+Neural inference runs behind a documented HTTP interface on separate infrastructure. The current adapter speaks the OpenAI-compatible `POST /v1/chat/completions` protocol and can connect to compatible self-hosted servers such as llama.cpp server, vLLM, or Ollama. The exact server and model must be configured and verified; none is bundled or assumed to exist.
 
-Python is a secondary language used exclusively for computational tasks that are impractical or inefficient to implement in PHP.
+Do not claim that deterministic routing is AI generation. The API reports `mode: "model"` only when a configured model server returns non-empty text. Without inference configuration, the core reports `mode: "rule_based"`. If the configured inference service fails, return `503 inference_unavailable` rather than pretending a canned response came from a model.
 
-Do not migrate the entire project to Python.
+## PHP core
 
-Do not require Python on the primary shared hosting environment.
+PHP modules own:
 
-The primary PHP application must remain functional even when all remote Python services are unavailable, except for capabilities that explicitly require remote inference.
+- Request handling and API gateway
+- Bearer-token authentication and user isolation
+- Cognitive orchestration and intent classification
+- Context construction and conversation history
+- SQLite persistence
+- Input/output validation
+- Configuration and HTTP model adapter
 
-## 2. PHP Core Engine
+Use strict types, PSR-4 autoloading, dependency injection where useful, and small interfaces for external services. Avoid unnecessary frameworks and dependencies.
 
-Implement the following modules in PHP:
+## Model/inference boundary
 
-- Core Engine
-- Request Manager
-- Cognitive Orchestrator
-- Context Engine
-- Memory Engine
-- Conversation Manager
-- Task Router
-- Decision Controller
-- Response Processor
-- Rules Engine
-- API Gateway
-- Authentication
-- Configuration Manager
-- Logging
-- Resource Manager
-- Safety and Policy Engine
+The PHP application sends a system instruction, bounded prior conversation turns, and the latest user message to a separately deployed model server. The inference server owns model loading and token generation.
 
-Use clean PHP architecture, strict typing, interfaces, dependency injection where justified and modular components.
+Keep the inference contract provider-neutral. Do not put provider secrets in source code or browser clients. Use HTTPS on public networks, request timeouts, bounded responses, explicit error handling, and tests with fake transports.
 
-Avoid unnecessary frameworks and dependencies.
+The current adapter is synchronous and non-streaming. Streaming, tool execution, retrieval-augmented generation, embeddings, model training, and multi-model routing are not implemented.
 
-## 3. Remote Python Services
+## Memory and context
 
-Python services must operate independently from the primary shared hosting.
+SQLite is the primary shared-hosting-compatible store. Conversation queries must always be scoped by authenticated user ID and conversation ID. Persist user/assistant pairs transactionally. The context window is bounded by `LUMI_CONTEXT_MESSAGE_LIMIT`.
 
-Use FastAPI for remote services.
+## Safety and operations
 
-Python responsibilities may include:
+Input/output validation is not a complete moderation system. Do not silently destroy ordinary conversation or legitimate technical discussion. Do not execute arbitrary user-provided tools or commands. Keep credentials and runtime databases outside the public document root.
 
-- Neural network inference
-- Advanced NLP processing
-- Model execution
-- Model quantization
-- Tokenizer implementations
-- Embedding generation
-- Computationally expensive text processing
-- Offline training and evaluation
+## Resource constraints
 
-Every Python service must expose a documented HTTP interface.
+Target shared hosting:
+- Approximately 2.5 GB RAM
+- Approximately 5 GB disk
+- PHP 8.2+ and PDO SQLite
+- No guaranteed Python, GPU, or long-running worker
 
-PHP must communicate with Python through authenticated HTTP requests.
+Do not load neural model weights on shared hosting. Run inference on separately provisioned infrastructure. Vercel serverless must not be assumed to support permanent model processes or unrestricted background execution.
 
-Implement:
-- Request timeouts
-- Retry policies
-- Error handling
-- Service health checks
-- Response validation
-- Fallback behavior
-
-Python services must be optional wherever technically possible.
-
-## 4. Independent Intelligence
-
-Lumi Mini must have its own internal engine.
-
-Do not build a wrapper around external AI providers.
-
-Implement the internal architecture independently.
-
-Support model adapters for:
-- GGUF
-- ONNX
-- PyTorch
-- Future custom models
-
-External AI providers must be optional integrations.
-
-The system must support future development of Lumi's own language model.
-
-Distinguish rule-based processing from actual neural language generation.
-
-## 5. Cognitive Architecture
-
-Implement:
-
-- Intent Recognition
-- Task Classification
-- Contextual Interpretation
-- Reasoning Orchestration
-- Decision Making
-- Task Decomposition
-- Response Planning
-- Output Validation
-
-The Cognitive Engine must coordinate the available capabilities rather than pretending that every operation is advanced reasoning.
-
-## 6. Memory and Context
-
-Implement:
-
-- Working Memory
-- Short-Term Memory
-- Long-Term Memory
-- Conversation History
-- Context Retrieval
-- Context Compression
-- Memory Indexing
-- Persistent Storage
-
-Primary storage must work with SQLite or another compatible database available on shared hosting.
-
-Implement user-level data isolation.
-
-## 7. Safety and Content Policy
-
-Implement an independent, configurable Safety and Policy Engine.
-
-Requirements:
-- Explicit content policy configuration.
-- Input and output validation.
-- Configurable moderation levels.
-- Protection against prompt injection.
-- Protection against unsafe tool execution.
-- Clear separation between policy decisions and model inference.
-
-Do not rely entirely on external providers to determine content policy.
-
-Do not implement arbitrary censorship that silently destroys ordinary conversation or legitimate technical discussion.
-
-## 8. Resource Constraints
-
-Primary shared hosting:
-- Approximately 2.5 GB RAM.
-- Approximately 5 GB disk.
-- PHP available.
-- Python unavailable.
-- No guaranteed GPU.
-
-Optimize PHP Core for this environment.
-
-Do not attempt to load large neural models directly into PHP shared hosting.
-
-Remote Python inference must have independent resource limits.
-
-Use lazy loading, caching, configurable context limits and controlled concurrency.
-
-## 9. Deployment Architecture
-
-Primary:
-PHP shared hosting.
-
-Secondary:
-Vercel serverless Python API.
-
-Optional:
-Independent Linux inference server.
-
-Important:
-Vercel must not be assumed to support permanent model processes or unrestricted background execution.
-
-Keep model inference deployable independently from Vercel.
-
-## 10. Development Standards
+## Development standards
 
 - PHP 8.2+
-- Python 3.12+
-- FastAPI
+- Python 3.12+ only for optional remote services
 - SQLite
-- PHPUnit
-- Pytest
+- PHPUnit 11
 - GitHub Actions
+- Separate dependency management for PHP and Python
+- No secrets or model weights in Git
 
-Use separate dependency management for PHP and Python.
+Before changing code, inspect the repository and current branch. Work incrementally, add tests, run CI, and document verified results separately from assumptions.
 
-Do not commit model weights, credentials or secrets.
+## Project structure
 
-Document every public API and internal module.
-
-## 11. Project Structure
-
+```text
 lumi-mini/
   php/
-    Core/
+    API/
     Cognitive/
     Context/
     Memory/
     Router/
-    Safety/
-    API/
     Runtime/
-
-  python/
-    services/
-    inference/
-    tokenizer/
-    nlp/
-    embeddings/
-    training/
-
-  models/
-    README.md
-
-  tests/
-    php/
-    python/
-    integration/
-
+    Safety/
+  public/
+  tests/php/
   docs/
-    architecture/
     api/
     deployment/
-    research/
-
-  config/
-  scripts/
+    development/
+  rebuild/
+  .github/workflows/
   composer.json
-  requirements.txt
-  README.md
-  .gitignore
+  readme.md
+```
 
-The structure may be refined based on actual implementation requirements.
+## Roadmap
 
-## 12. Development Roadmap
+1. PHP Core and authenticated API.
+2. Context-aware model adapter and reliable persistence.
+3. Live self-hosted inference deployment and end-to-end verification.
+4. Python microservices for optional computational workloads.
+5. Model adapters, evaluation, quantization, and optimization.
+6. Retrieval, tools, streaming, and advanced capabilities only after their requirements are defined.
+7. Production hardening, monitoring, privacy, and retention.
 
-PHASE 1:
-Build PHP Core Engine and basic API.
+## Agent rules
 
-PHASE 2:
-Implement Memory, Context and Cognitive Orchestration in PHP.
+1. Inspect the repository before implementing.
+2. Keep PHP as the primary application runtime.
+3. Keep model inference separately deployable.
+4. Do not invent an endpoint, model, credential, test result, or feature.
+5. Distinguish unit tests with mocks from live model verification.
+6. Never silently fall back from a failed model call to a canned answer.
+7. Preserve user isolation and never log bearer tokens or message content.
+8. Update documentation and rebuild handoff notes after meaningful changes.
+9. Respect the proprietary license and do not change licensing terms without explicit authorization.
 
-PHASE 3:
-Develop remote Python microservices.
+## Current implementation status
 
-PHASE 4:
-Integrate a real compact language model.
+The PHP core, SQLite conversation store, API, and OpenAI-compatible model adapter are implemented. The adapter and orchestration have unit tests using a fake HTTP transport. This does **not** prove a live model is reachable or that any particular model produces good answers. A model endpoint, model identifier, and optional API key must be configured before a real live response can be verified.
 
-PHASE 5:
-Implement inference adapters and quantization.
-
-PHASE 6:
-Optimize resource consumption.
-
-PHASE 7:
-Develop custom model research and training infrastructure.
-
-PHASE 8:
-Deploy and test the complete system.
-
-## 13. Agent Instructions
-
-Before implementing anything:
-
-1. Inspect the repository.
-2. Verify hosting compatibility.
-3. Review the existing project structure.
-4. Identify architectural risks.
-5. Propose an implementation plan.
-
-Work incrementally.
-
-Never replace PHP Core with Python.
-
-Never make external AI APIs mandatory.
-
-Never claim an unimplemented capability exists.
-
-Run tests after each significant implementation.
-
-Keep PHP and Python services independently deployable.
-
-## FIRST OBJECTIVE
-
-Build a functional PHP-based Lumi Mini Core that can run on ordinary shared hosting without Python.
-
-Then develop the remote Python services as independent extensions.
-
-The final architecture must remain modular, portable and independent of any single AI provider.
-
-**LUMI MINI — Independent Intelligence. Minimal Resources.**
-
-## Phase 1 implementation
-
-The current PHP core implementation, API contract, shared-hosting instructions, and explicit capability limits are documented in [`docs/phase-1-status.md`](docs/phase-1-status.md), [`docs/api/http-api.md`](docs/api/http-api.md), and [`docs/deployment/shared-hosting.md`](docs/deployment/shared-hosting.md). The master specification above remains the target architecture; it is not a claim that every planned module has been implemented.
+See:
+- [Phase 1 status](docs/phase-1-status.md)
+- [HTTP API](docs/api/http-api.md)
+- [Shared hosting deployment](docs/deployment/shared-hosting.md)
+- [Real inference setup](docs/development/REAL-INFERENCE.md)
+- [Other-agent handoff](rebuild/HANDOFF.md)
 
 ## License
 
-This source is provided under the proprietary, view-only terms in [`LICENSE`](LICENSE). It is not open source: viewing is permitted, but operational use, execution, modification, redistribution, and other use require prior written permission. A license restricts legal permissions; it cannot technically prevent people from accessing or copying source made publicly available.
+This repository currently uses the proprietary, view-only terms in [LICENSE](LICENSE). It is not open source. Viewing is permitted; operational use, execution, modification, redistribution, and other use require prior written permission. A license cannot technically prevent people from accessing or copying publicly visible source code.
