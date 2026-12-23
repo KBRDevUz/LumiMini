@@ -1,20 +1,44 @@
-# Implementation status after Python inference foundation
+# Implementation status
 
-## PHP core
+## Implemented PHP core
 
-The repository contains a PHP 8.2+ front controller, API kernel, authentication, deterministic intent labeling, input/output validation, context retrieval, SQLite conversation persistence, and an inference-provider abstraction. PHP remains the primary application.
+The repository contains a PHP 8.2+ front controller and PSR-4 modules for configuration, authenticated request handling, intent classification, orchestration, bounded input/output validation, context retrieval, and SQLite conversation persistence.
 
-## Python inference foundation
+The API supports public liveness and authenticated chat. User identity comes only from configured server-side bearer-token mappings. Conversation reads are scoped to the resolved user and conversation, and each user/assistant exchange is stored transactionally.
 
-A separately deployable FastAPI service now exposes authenticated generation and a readiness endpoint. It lazily loads a local GGUF model through llama-cpp-python. PHP forwards the scoped conversation history to this service. Missing inference configuration or service failure returns an explicit 503; the application does not pretend a canned response is generated intelligence.
+## Model adapter added
 
-## Still not verified
+The PHP orchestrator can now use an optional provider-neutral `ChatModel` interface. `OpenAiCompatibleChatModel` sends the system prompt, prior conversation messages, and current user message to a configured OpenAI-compatible `/v1/chat/completions` endpoint.
 
-- No GGUF weights are included in Git.
-- No real model was loaded or queried during this implementation session.
-- Python and PHP test suites have not yet been executed in a runtime in this session; GitHub Actions is the next verification gate.
-- Live end-to-end PHP-to-Python deployment, Uzbek response quality, memory usage, throughput, and latency are unverified.
+The adapter:
+- Supports optional bearer authentication.
+- Uses a PHP stream transport; cURL is not required.
+- Applies a configurable timeout.
+- Disables HTTP redirects to avoid forwarding authorization headers to redirected hosts.
+- Rejects non-2xx responses, invalid JSON, oversized responses, and empty model content.
+- Returns `mode: "model"` only after receiving non-empty model text.
+- Returns an inference error to the API, which responds with `503 inference_unavailable`; no canned fallback is used after a configured model fails.
 
-## Next work
+## Verified versus not yet verified
 
-Select a properly licensed compact instruct GGUF model, deploy Python on a machine with enough RAM, configure service credentials and endpoint URL, run CI, then execute real multi-turn acceptance tests through the PHP public API. See rebuild/ for agent handoff and mandatory test evidence.
+Verified in code and unit-test design:
+- Model request payload contains system, history, and latest user message.
+- Model text is parsed from the standard OpenAI-compatible response shape.
+- Failed/empty model responses are rejected.
+- Rule-based mode remains clearly labelled when no model is configured.
+
+Not yet verified:
+- A live inference server is reachable from the target shared host.
+- A real model returns a useful response.
+- Follow-up answers use live model context in a deployed environment.
+- Production performance, rate limits, retention, and model quality.
+
+The test suite uses a fake transport for deterministic adapter tests. It does not call a real model endpoint.
+
+## Remaining work
+
+1. Configure a self-hosted model server and exact model identifier.
+2. Add the endpoint and optional key to hosting environment secrets.
+3. Run the live verification checklist in [REAL-INFERENCE.md](development/REAL-INFERENCE.md).
+4. Add live end-to-end and failure-path monitoring.
+5. Decide on streaming, rate limiting, retention/deletion, and advanced moderation before production.
