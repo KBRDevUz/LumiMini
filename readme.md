@@ -1,3 +1,4 @@
 - [Self-hosted inference infrastructure](inference/README.md)
 - [llama.cpp and GGUF deployment](inference/llama.cpp/README.md)
+- [Live model smoke workflow](.github/workflows/live-inference-smoke.yml)
 - [Other-agent handoff](rebuild/HANDOFF.md)
