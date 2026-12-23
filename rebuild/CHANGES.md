@@ -1,5 +1,16 @@
 # Rebuild change log
 
+## 2026-12-23 — Inference configuration hardening (separate PR targeting PR #8)
+
+Branch: `rebuild/agent-config-validation`; starting commit: `4a6d5db98e2b2a6462e6c09e737d3d4bbff2ed1c`.
+
+- Added a strict inference configuration contract: endpoint and model ID must be configured together; an API key cannot be silently ignored without an endpoint.
+- Require HTTPS for remote inference endpoints. Plain HTTP is permitted only for loopback development hosts (`localhost`, `127.0.0.1`, `[::1]`).
+- Reject endpoint URLs containing embedded credentials, query parameters or fragments so secrets cannot be accidentally placed in URL fields/logs and ambiguous URLs are not accepted.
+- Added `tests/php/ConfigInferenceValidationTest.php` covering disabled mode, valid HTTPS, local HTTP, partial settings, insecure remote HTTP, unsupported schemes and URL credential/query/fragment rejection.
+- This change validates configuration only. It does not connect to a live model and does not claim real inference has passed.
+- CI was triggered on commit `9c7bcceee3c811fcb8ad1cb88c0df0afd0b40c21`; results are recorded in TEST_LOG.md only after the workflow completes.
+
 ## 2026-12-23 — Vercel + PostgreSQL implementation
 
 Branch: rebuild/real-inference-handoff.
