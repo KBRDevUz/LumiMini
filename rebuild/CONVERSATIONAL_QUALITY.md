@@ -30,3 +30,7 @@ The live HTTP test requires private `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOK
 ## Remaining quality work
 
 The three-turn smoke test is a narrow regression gate, not a complete conversational benchmark. Before claiming production quality, evaluate a representative prompt set in Uzbek and English for instruction following, factuality, context retention, ambiguity handling, refusal behavior, latency and cost. Prefer a separate judge model or human review for open-ended semantic quality; do not grade free-form answers using brittle exact-string checks alone.
+
+## Execution note
+
+The implementation is proposed in PR #17. CI and live inference must be checked on the PR head before merge; do not treat the feature-branch run or the presence of this document as proof of a successful live model response.
