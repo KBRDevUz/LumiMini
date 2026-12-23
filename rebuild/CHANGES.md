@@ -32,3 +32,17 @@
 - No inference endpoint/model ID or credentials have been configured.
 - No live model answer has been verified.
 - Corrected commit CI still needs a fresh successful run.
+
+
+## 2026-12-23 — inference adapter test coverage
+
+- Extended `tests/php/OpenAiCompatibleChatModelTest.php` with tests for oversized response bodies, invalid JSON, transport exceptions (including safe error-message behavior), and omission of the Authorization header when no API key is configured.
+- PHP syntax check for the updated test file: PASS on PHP 8.4.24 in the ChatGPT container.
+- PHPUnit has not yet been run on this updated test file because Composer/PHPUnit and PDO database drivers are unavailable in the ChatGPT container. The manual GitHub Actions workflow is the next verification step.
+
+## Branch review note
+
+- Compared `rebuild/real-inference-handoff` against `feature/real-inference-phase2`: GitHub reports the branches have diverged (rebuild branch ahead by 50 commits, behind by 30 at the time of comparison).
+- The comparison includes additional Docker/FrankenPHP, Vercel, PostgreSQL repository and test changes. Their authors/agent workspaces are not identified by the available GitHub metadata.
+- Updated `ARCHITECTURE.md`, `PROJECT_STATUS.md`, and `VERCEL_DEPLOYMENT.md` so they reflect the current branch contents rather than older SQLite-only status notes.
+- Do not merge this branch into the feature branch or main until the divergence and all extra changes are reviewed.
