@@ -31,14 +31,20 @@ try {
     $config = Config::fromEnvironment();
     $databaseDsn = getenv('LUMI_DATABASE_DSN');
     if (is_string($databaseDsn) && trim($databaseDsn) !== '') {
+        if (!str_starts_with($databaseDsn, 'pgsql:')) {
+            throw new RuntimeException('LUMI_DATABASE_DSN must use the PostgreSQL PDO driver.');
+        }
         $database = new PDO(
             $databaseDsn,
             (($databaseUser = getenv('LUMI_DATABASE_USER')) !== false && $databaseUser !== '') ? $databaseUser : null,
             (($databasePassword = getenv('LUMI_DATABASE_PASSWORD')) !== false && $databasePassword !== '') ? $databasePassword : null,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
         );
         $conversations = new PostgresConversationStore($database);
     } else {
+        if (getenv('VERCEL') === '1') {
+            throw new RuntimeException('LUMI_DATABASE_DSN is required on Vercel; ephemeral SQLite storage is disabled.');
+        }
         $directory = dirname($config->databasePath);
         if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new RuntimeException('Unable to create SQLite storage directory.');
