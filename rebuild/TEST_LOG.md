@@ -10,7 +10,7 @@ Configuration source SHA: `330531b6a41046be9fc91e24a10f33de2db6a34a`
 - Added 9 focused PHPUnit test methods in `tests/php/ConfigInferenceValidationTest.php`.
 - First CI attempt exposed a PHP namespace escaping typo in Config.php; PHPUnit reported a parse error on line 5 and the syntax check stopped. This was a real FAIL, not a test assertion failure.
 - The namespace escaping was corrected in the source and test file. The corrected source is on the separate `rebuild/agent-config-validation` branch at commit `4e9132f469b31bcf07c3f03b9681727e3fc45338`; the clean replay on the current PR #8 head is `rebuild/agent-config-validation-current`.
-- Corrected branch CI is running; do not mark PASS until the run on the final commit is inspected.
+- Corrected code passed the PHP tests workflow on commit 4e9132f469b31bcf07c3f03b9681727e3fc45338 (run 51333803922): PHPUnit reported OK (26 tests, 55 assertions). The PHP 8.2, 8.3 and 8.4 jobs passed in run 51333798921 on the same commit; the FrankenPHP build was still in progress at last inspection. A clean replay on the current PR #8 head is running on branch rebuild/agent-config-validation-current.
 - No live inference request was made. Unit tests do not prove a model endpoint is reachable.
 
 ## Current validation runs
