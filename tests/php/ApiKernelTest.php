@@ -58,6 +58,41 @@ final class ApiKernelTest extends TestCase
         self::assertSame(413, $result['status']);
     }
 
+    public function testConfiguredModelResponseIsReturnedAndPersisted(): void
+    {
+        $model = new ApiKernelTestChatModel('This answer came from the configured model.');
+        $this->kernel = new ApiKernel(
+            Config::fromEnvironment(),
+            new ConversationStore(new PDO('sqlite::memory:')),
+            new Orchestrator(new IntentRouter(), $model),
+            new SafetyPolicy(),
+            new ContextBuilder(),
+        );
+
+        $result = $this->request($this->tokenA, 'model-chat', 'Give me a useful answer.');
+
+        self::assertSame(200, $result['status']);
+        self::assertSame('openai_compatible', $result['body']['mode']);
+        self::assertSame('This answer came from the configured model.', $result['body']['response']);
+        self::assertSame('Give me a useful answer.', $model->messages[1]['content']);
+    }
+
+    public function testInferenceFailureReturns503InsteadOfFakeSuccess(): void
+    {
+        $this->kernel = new ApiKernel(
+            Config::fromEnvironment(),
+            new ConversationStore(new PDO('sqlite::memory:')),
+            new Orchestrator(new IntentRouter(), new FailingApiKernelChatModel()),
+            new SafetyPolicy(),
+            new ContextBuilder(),
+        );
+
+        $result = $this->request($this->tokenA, 'offline-chat', 'Please answer this.');
+
+        self::assertSame(503, $result['status']);
+        self::assertSame('inference_unavailable', $result['body']['error']);
+    }
+
     public function testConversationHistoryIsIsolatedByAuthenticatedUser(): void
     {
         $conversationId = 'shared-id';
@@ -79,5 +114,29 @@ final class ApiKernelTest extends TestCase
             ['Authorization' => 'Bearer ' . $token],
             json_encode(['conversation_id' => $conversationId, 'message' => $message], JSON_THROW_ON_ERROR),
         );
+    }
+}
+
+
+final class ApiKernelTestChatModel implements ChatModel
+{
+    public array $messages = [];
+
+    public function __construct(private readonly string $answer)
+    {
+    }
+
+    public function generate(array $messages): string
+    {
+        $this->messages = $messages;
+        return $this->answer;
+    }
+}
+
+final class FailingApiKernelChatModel implements ChatModel
+{
+    public function generate(array $messages): string
+    {
+        throw new InferenceException('Simulated unavailable model endpoint.');
     }
 }
