@@ -2,43 +2,45 @@
 
 Last updated: 2026-12-23
 
-## Active coordinator — ChatGPT (GPT-6)
+## Current session — ChatGPT (GPT-6)
 
-- Where: ChatGPT-hosted remote tool environment.
+- Where: ChatGPT-hosted remote tools, editing through the GitHub API.
 - Repository: KBRDevUz/LumiMini.
 - Branch: rebuild/real-inference-handoff.
-- Changes are made through the GitHub connector/API. This is not a local clone on the user's Windows PC.
-- An isolated execution container is available for syntax/utility checks; it is not the user's PC and currently has no Docker daemon or Composer.
-- Not available: user's local filesystem, Vercel project credentials, PostgreSQL credentials, inference endpoint, GPU/model weights.
-- Current session owns: bounded inference HTTP transport change, four additional inference adapter tests, PHP CI matrix workflow, and rebuild/agent handoff documentation. This session did not implement the PostgreSQL adapter, Dockerfile, Caddyfile, Vercel configuration, or migration.
-- Other code present in the branch (PostgreSQL repository, migration, Docker/FrankenPHP, Vercel integration and related tests) was already present or appeared during parallel branch activity. Its exact author/session and execution environment are not verified by this session.
+- This is not running on the user's Windows PC and no local checkout is attached.
+- No Vercel account authorization, production PostgreSQL credentials, inference endpoint, GPU or model weights are available.
+- Work done in this session: PostgreSQL storage interface/adapter and schema, Vercel/FrankenPHP Docker configuration, PostgreSQL CI integration tests, Vercel fail-closed DB selection, /ready database readiness endpoint, owner/agent coordination docs.
+- Can continue: source code, tests, CI fixes and docs.
+- Needs owner access for: Vercel Preview deployment and production database secrets.
+- Needs inference host/provider for: actual neural generation.
 
-## Other AI agents
+## Parallel contributor session
 
-No other AI agent's live workspace or active work has been verified. Their status is unknown, not "working". They must add a report below before being treated as active.
+Git history contains a separate contribution on the same branch. Its own workspace report says it used ChatGPT remote tools + GitHub API and an isolated PHP 8.4.24 container, not the user's PC. Its reported scope was bounded inference HTTP transport, extra OpenAiCompatibleChatModel tests, PHP CI matrix and handoff docs. It did not report a Vercel account, Docker daemon, Composer or model server.
 
-| Agent | Environment | Branch | Task | Status | Help needed |
-|---|---|---|---|---|---|
-| Current ChatGPT session | ChatGPT remote tools + GitHub API; isolated PHP 8.4.24 container for syntax checks; not user's PC | rebuild/real-inference-handoff | bounded HTTP transport, adapter tests, CI matrix, handoff docs | In progress; awaiting fresh CI and endpoint | Fresh CI run and real inference endpoint needed |
-| Earlier/parallel contributor(s) | Not reported | Changes are present on same branch; exact workspaces unknown | PostgreSQL adapter/migration, Docker/FrankenPHP, Vercel and related tests | Code present; attribution and full validation unknown | Report identity/model, environment, commits and test evidence |
-| Other AI agents | Not reported | Not reported | Not assigned | Unknown | Report environment and accept one task |
+The GitHub author identity is the same KBRDevUz account for all connector commits, so the exact AI/model/person behind that parallel session cannot be independently established. Do not invent a model identity. Its changes include:
+- php/Runtime/StreamHttpTransport.php response-size cap.
+- tests/php/OpenAiCompatibleChatModelTest.php extra adapter failure/security tests.
+- .github/workflows/php-ci.yml PHP 8.2/8.3/8.4 matrix and container-build job.
+- rebuild handoff and CI evidence documentation.
 
-## Who needs help, and what kind?
+## Other agents
 
-### ChatGPT coordinator
-Can continue source code, tests, CI and docs. Cannot deploy to the user's Vercel account or test a live model without authorized credentials/endpoint. No help is needed for writing PHP; external access is the blocker.
+No other active agent has submitted a verified workspace report. Do not list an AI as actively working unless it has accepted a task and provided a branch/commit.
 
-### PHP / QA agent — optional
-Can independently review API behavior, storage abstraction, tests and security. No model weights required. Must use a separate branch and avoid the coordinator's files unless asked.
+| Agent/session | Environment | Branch | Task/status | Help needed |
+|---|---|---|---|---|
+| Current ChatGPT session | ChatGPT remote tools + GitHub API; not user's PC | rebuild/real-inference-handoff | PostgreSQL/Vercel deployment implementation; CI/docs in progress | Owner's Vercel + PostgreSQL access; inference endpoint |
+| Parallel contributor session | Reported ChatGPT remote tools + PHP 8.4.24 isolated container | Same branch | Transport hardening, adapter tests, PHP CI/docs committed; no live model | No confirmed blocker beyond live endpoint |
+| Other agents | Not reported | Not reported | Unknown / unassigned | Must report environment and accept a task |
 
-### Deployment agent — useful
-Can inspect Vercel project setup and run Docker/Vercel Preview deployment if it has authorized account access. Needs Vercel project access and PostgreSQL, not model weights.
+## Who needs help?
 
-### Inference agent — needed only for self-hosting
-Needs access to a Linux host or GPU/CPU machine. Must report CPU, RAM, GPU/VRAM, OS and disk before selecting GGUF weights. Owns inference service, model license check, auth, HTTPS and redacted live test.
-
-### Project owner
-Needs to create/connect Vercel and PostgreSQL resources and enter secrets privately in Vercel Project Settings. The owner does not need to write PHP to do this.
+- **Current coordinator:** does not need another coder for routine PHP implementation. Needs authorized Vercel/DB setup to deploy and a reachable inference endpoint to verify real AI.
+- **Parallel contributor:** its source changes are committed; no active follow-up or identity confirmed. Could be asked to independently review the current PostgreSQL/Vercel code on a separate branch.
+- **Deployment agent:** useful only if it has Vercel project access; can run Preview and check database persistence.
+- **Inference agent:** required only if self-hosting a GGUF model. Needs Linux host specs (CPU, RAM, GPU/VRAM, disk) and must supply a secure OpenAI-compatible endpoint.
+- **Project owner:** can create Vercel + managed PostgreSQL and add secrets without writing PHP.
 
 ## Coordination rules
 
@@ -48,12 +50,16 @@ Needs to create/connect Vercel and PostgreSQL resources and enter secrets privat
 4. Do not push directly to main.
 5. Report commit SHA, changed paths, exact commands, exit codes, test logs and unresolved risks.
 6. Never put credentials, user conversations or private data in commits or reports.
-7. The coordinator reviews changes before integration.
+7. Coordinator reviews changes before integration.
+
+## Branch divergence warning
+
+GitHub compare currently reports rebuild/real-inference-handoff diverged from feature/real-inference-phase2: 84 commits ahead and 40 behind (at the latest checked comparison). Do not merge the two branches blindly. Review the complete diff and choose an explicit merge/rebase strategy first.
 
 ## Evidence standard
 
 - A committed file is not proof of runtime success.
 - A green syntax check is not a green PHPUnit suite.
 - A mock adapter test is not a live model test.
-- GET /health is only liveness; it does not prove database or inference readiness.
+- GET /health is liveness only; GET /ready checks database readiness.
 - Real AI is verified only when a novel prompt returns a meaningful answer with mode=model.
