@@ -10,8 +10,8 @@ Last updated: 2026-12-23
 - Changes are made through the GitHub connector/API. This is not a local clone on the user's Windows PC.
 - An isolated execution container is available for syntax/utility checks; it is not the user's PC and currently has no Docker daemon or Composer.
 - Not available: user's local filesystem, Vercel project credentials, PostgreSQL credentials, inference endpoint, GPU/model weights.
-- Owns: PHP storage abstraction, PostgreSQL adapter, Vercel container packaging, CI tests and handoff documentation.
-- Latest work: PostgreSQL repository adapter, Vercel/FrankenPHP Docker files, Vercel environment selection, PostgreSQL CI integration tests. The latest CI result is not yet confirmed.
+- Current session owns: bounded inference HTTP transport change, four additional inference adapter tests, PHP CI matrix workflow, and rebuild/agent handoff documentation. This session did not implement the PostgreSQL adapter, Dockerfile, Caddyfile, Vercel configuration, or migration.
+- Other code present in the branch (PostgreSQL repository, migration, Docker/FrankenPHP, Vercel integration and related tests) was already present or appeared during parallel branch activity. Its exact author/session and execution environment are not verified by this session.
 
 ## Other AI agents
 
@@ -19,7 +19,8 @@ No other AI agent's live workspace or active work has been verified. Their statu
 
 | Agent | Environment | Branch | Task | Status | Help needed |
 |---|---|---|---|---|---|
-| ChatGPT coordinator | ChatGPT remote tools + GitHub API; not user's PC | rebuild/real-inference-handoff | PHP storage, PostgreSQL, Vercel container, CI, coordination docs | In progress; awaiting CI and external credentials | Owner must configure Vercel + PostgreSQL; inference endpoint still needed |
+| Current ChatGPT session | ChatGPT remote tools + GitHub API; isolated PHP 8.4.24 container for syntax checks; not user's PC | rebuild/real-inference-handoff | bounded HTTP transport, adapter tests, CI matrix, handoff docs | In progress; awaiting fresh CI and endpoint | Fresh CI run and real inference endpoint needed |
+| Earlier/parallel contributor(s) | Not reported | Changes are present on same branch; exact workspaces unknown | PostgreSQL adapter/migration, Docker/FrankenPHP, Vercel and related tests | Code present; attribution and full validation unknown | Report identity/model, environment, commits and test evidence |
 | Other AI agents | Not reported | Not reported | Not assigned | Unknown | Report environment and accept one task |
 
 ## Who needs help, and what kind?
