@@ -1,6 +1,22 @@
 # Test log — 2026-12-23
 
-## Verified results
+## Current task: inference configuration validation
+
+Branch: `rebuild/agent-config-validation`
+Starting commit: `4a6d5db98e2b2a6462e6c09e737d3d4bbff2ed1c`
+Implementation commit: `9c7bcceee3c811fcb8ad1cb88c0df0afd0b40c21`
+
+- Added ConfigInferenceValidationTest with 9 test methods for inference environment validation.
+- GitHub Actions PHP tests run 51333521075: QUEUED/IN PROGRESS at last inspection.
+- GitHub Actions PHP 8.2/8.3/8.4 matrix and FrankenPHP build run 51333521098: IN PROGRESS at last inspection.
+- No test result is claimed as PASS until the completed workflow is inspected.
+- No live inference endpoint was called; all configuration tests are local deterministic unit tests.
+
+Run links:
+- https://github.com/KBRDevUz/LumiMini/actions/runs/51333521075
+- https://github.com/KBRDevUz/LumiMini/actions/runs/51333521098
+
+## Previously verified results
 
 | Check | Commit | Result | Evidence |
 |---|---|---|---|
