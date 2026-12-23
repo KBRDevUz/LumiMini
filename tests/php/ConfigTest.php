@@ -86,6 +86,15 @@ final class ConfigTest extends TestCase
         Config::fromEnvironment();
     }
 
+    public function testRejectsFragmentInInferenceUrl(): void
+    {
+        putenv('LUMI_INFERENCE_BASE_URL=https://inference.example.com/v1#fragment');
+        putenv('LUMI_INFERENCE_MODEL=test-model');
+
+        $this->expectException(RuntimeException::class);
+        Config::fromEnvironment();
+    }
+
     public function testRequiresModelWhenInferenceUrlIsConfigured(): void
     {
         putenv('LUMI_INFERENCE_BASE_URL=https://inference.example.com/v1');
