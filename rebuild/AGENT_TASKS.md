@@ -5,10 +5,11 @@ Tasks are not assigned until an agent accepts and reports its environment and br
 ## P0 — CI and implementation verification
 Owner: ChatGPT coordinator. Status: IN PROGRESS.
 
-- PostgreSQL-enabled PHPUnit workflow has passed on commit db16692d84 (run 51328715697).
-- PHP matrix has passed PHP 8.2 and 8.3 on commit 29b0c957a0; PHP 8.4 and the FrankenPHP container build are still running in run 51328619031.
-- Check the newest matrix/container build after the latest push.
-- Fix any failures and record exact output in TEST_LOG.md.
+- PostgreSQL-enabled PHPUnit workflow passed on commit db16692d84 (run 51328715697).
+- PHP matrix and FrankenPHP build passed on commit f10060634b (run 51328704432).
+- Inference configuration hardening and 9 focused PHPUnit test methods are committed on separate branch rebuild/agent-config-validation (commit 9c7bcceee3c811fcb8ad1cb88c0df0afd0b40c21).
+- New PHP tests and matrix/container workflows are running; inspect before reporting PASS.
+- Record exact results in TEST_LOG.md.
 
 Can ChatGPT do it? Yes. No user credentials needed.
 
