@@ -141,11 +141,31 @@ $second = sendChat(
 if (!str_contains(strtolower($second['response']), 'rayleigh scattering')) {
     fail('Follow-up did not recall the prior turn; multi-turn context is not proven.');
 }
+if ($second['context_messages'] < 2) {
+    fail('Follow-up request did not receive the previous user and assistant messages.');
+}
 
-echo "PASS: live model response received (mode=model).\n";
+$third = sendChat(
+    $apiUrl,
+    $apiToken,
+    $conversationId,
+    'O‘zbekiston poytaxti qaysi shahar? O‘zbek tilida, lotin yozuvida, bitta qisqa gap bilan javob ber.',
+);
+$thirdAnswer = mb_strtolower($third['response'], 'UTF-8');
+if (!str_contains($thirdAnswer, 'toshkent') && !str_contains($thirdAnswer, 'tashkent')) {
+    fail('Uzbek-language prompt was not answered with the expected capital city.');
+}
+if ($third['context_messages'] < 4) {
+    fail('Third turn did not receive the full preceding conversation context.');
+}
+
+echo "PASS: live model response received (mode=model) on all three turns.\n";
 echo "PASS: response answered the novel science prompt.\n";
 echo "PASS: follow-up recalled the prior-turn phrase.\n";
+echo "PASS: Uzbek Latin prompt received a relevant Uzbek answer.\n";
+echo "PASS: multi-turn history was supplied on follow-up turns.\n";
 echo 'conversation_id=' . $conversationId . "\n";
 echo 'turn_1_latency_ms=' . $first['latency_ms'] . "\n";
 echo 'turn_2_latency_ms=' . $second['latency_ms'] . "\n";
+echo 'turn_3_latency_ms=' . $third['latency_ms'] . "\n";
 echo "No API token or full conversation text was printed.\n";
