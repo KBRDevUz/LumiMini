@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LumiMini\\Memory;
+namespace LumiMini\Memory;
 
 use PDO;
 use RuntimeException;
@@ -28,6 +28,7 @@ final class PostgresConversationStore implements ConversationRepository
         );
     }
 
+    /** @return list<array{role: string, content: string, created_at: string}> */
     public function recent(string $userId, string $conversationId, int $limit): array
     {
         $query = $this->database->prepare(
