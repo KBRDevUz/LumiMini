@@ -1,56 +1,19 @@
-# Lumi Mini — engineering handoff
+## 4. Self-hosted inference direction
 
-Last reviewed: 2026-12-23  
-Repository: https://github.com/KBRDevUz/LumiMini  
-Working branch for this increment: `feature/real-inference-phase2`
+The project requirement is that Lumi Mini's AI engine be under the project's control, not merely a wrapper around a third-party hosted AI API. The OpenAI-compatible protocol is only the HTTP request/response format.
 
-## 1. Objective
+The intended first deployment path is:
+- PHP application on shared hosting (2.5 GB RAM / 5 GB disk).
+- A separate Linux inference host for model weights and generation.
+- llama.cpp server as the initial GGUF runtime.
+- A model selected and licensed by the project owner.
+- Private network or authenticated HTTPS reverse proxy between PHP and inference.
 
-Continue from the existing PHP-first core and make Lumi Mini capable of receiving genuine generated text from a separately hosted language model. Do not confuse deterministic PHP responses with AI inference.
+See `inference/README.md` and `inference/llama.cpp/README.md`. The PHP host must not load model weights. The separate inference host's RAM/VRAM must be sized for the actual model and context window.
 
-## 2. Verified repository facts before this increment
+A self-hosted base model is not automatically a Lumi-owned trained model. A truly Lumi-trained/fine-tuned model needs a separate data provenance, training, evaluation, and licensing plan. Do not claim that the initial downloaded GGUF is trained by Lumi.
 
-- Default branch: `main`.
-- Project runtime: PHP 8.2+.
-- Composer PSR-4 namespace: `LumiMini\\` mapped to `php/`.
-- Database: SQLite via PDO SQLite.
-- Test framework: PHPUnit 11.
-- The core has no Python runtime dependency.
-- Existing API: `GET /health`, authenticated `POST /v1/chat`.
-- Bearer tokens map server-side to user IDs; conversation queries are user-scoped.
-- Existing conversation store persists user/assistant exchanges transactionally.
-- Existing inference did not exist: `Orchestrator` returned fixed strings.
-- README specifies Python as a secondary remote service only; PHP owns the app lifecycle.
-- No model weights, live inference URL, or real API credentials are stored in the repository.
-- The current repository license is proprietary/view-only, not an open-source license.
-
-## 3. Changes made in this increment
-
-### New PHP files
-
-- `php/Cognitive/ChatModel.php` — provider-neutral chat model interface.
-- `php/Cognitive/InferenceException.php` — explicit inference failure type.
-- `php/Cognitive/OpenAiCompatibleChatModel.php` — sends chat-completion requests and parses generated assistant text.
-- `php/Runtime/HttpTransport.php` — injectable HTTP transport interface.
-- `php/Runtime/StreamHttpTransport.php` — native PHP stream-based HTTP POST implementation; no cURL dependency.
-
-### Updated PHP files
-
-- `php/Runtime/Config.php` — adds inference URL, model ID, optional API key, timeout, and system prompt environment settings.
-- `php/Cognitive/Orchestrator.php` — passes system instruction, prior conversation history, and current message to a configured model; returns `mode: model` only when the model returns text. Retains explicit rule-based mode when no model is configured.
-- `php/API/ApiKernel.php` — passes retrieved history into orchestration and returns HTTP 503 `inference_unavailable` when configured inference fails.
-- `public/index.php` — builds the model adapter from server environment configuration.
-
-### Tests and documentation
-
-- `tests/php/OpenAiCompatibleChatModelTest.php` — tests endpoint URL, auth header, model ID, message payload, timeout, parsing, HTTP error, and empty content with a fake transport.
-- `tests/php/OrchestratorTest.php` — tests explicit rule-based mode and model/history orchestration. Also fixes an existing stale test expectation that caused the prior GitHub Actions run to fail.
-- `.env.example` — documents optional inference environment variables.
-- `docs/development/REAL-INFERENCE.md` — endpoint protocol, setup, security, and live verification checklist.
-- `docs/api/http-api.md`, `docs/deployment/shared-hosting.md`, `docs/phase-1-status.md`, and `readme.md` — updated to describe the new boundary and verified limitations.
-- This `rebuild/` folder — handoff, rules, and status.
-
-## 4. Inference protocol
+## 5. Inference protocol
 
 Configure an inference server exposing:
 
@@ -86,7 +49,7 @@ Expected response shape:
 
 The adapter is intended for compatible self-hosted servers such as llama.cpp server, vLLM, or Ollama's OpenAI-compatible API. Verify compatibility with the exact server version. PHP sends the request; the separate model server loads the weights and performs inference.
 
-## 5. Environment configuration
+## 6. Environment configuration
 
 Server-side only:
 
@@ -102,7 +65,7 @@ Existing settings remain:
 - `LUMI_MAX_MESSAGE_LENGTH`
 - `LUMI_CONTEXT_MESSAGE_LIMIT`
 
-## 6. Verification facts
+## 7. Verification facts
 
 The adapter tests use a fake HTTP transport. They prove local request construction and response parsing only. They do **not** prove that:
 - a live endpoint exists;
@@ -113,21 +76,22 @@ The adapter tests use a fake HTTP transport. They prove local request constructi
 
 Do not claim “AI works” until a real endpoint returns a non-empty answer and the API response reports `mode: "model"`.
 
-A previous GitHub Actions run failed because `OrchestratorTest` expected the phrase "does not yet" while the actual explicit limitation message said "cannot yet". The test has been corrected to assert the current intended contract. Confirm the new branch's Actions run before reporting CI green.
+A previous GitHub Actions run failed because `OrchestratorTest` expected the phrase "does not yet" while the actual explicit limitation message said "cannot yet". The test has been corrected to assert the current intended contract. The first new branch run passed: PHPUnit 11.5.58, 11 tests, 28 assertions. Later hardening added one more malformed-payload test and URL validation; check the latest Actions run before treating the current branch as green.
 
-## 7. Immediate next steps
+## 8. Immediate next steps
 
 1. Inspect all changed files and the branch diff. Check for PHP syntax and type issues.
-2. Wait for GitHub Actions on `feature/real-inference-phase2`; inspect logs, fix every failure, and rerun until green.
+2. Confirm the latest GitHub Actions run on `feature/real-inference-phase2`; inspect logs, fix every failure, and rerun until green.
 3. If CI fails, use exact log evidence; do not change assertions merely to hide broken behavior.
-4. Get a real model endpoint and exact model ID from the project owner. If self-hosting, choose hardware and model size based on actual available RAM/VRAM.
-5. Configure endpoint secrets outside Git.
-6. Run the live checklist in `docs/development/REAL-INFERENCE.md`.
-7. Verify a follow-up message receives prior conversation context.
-8. Verify stopping the inference server causes `503 inference_unavailable`, never a canned fake answer.
-9. Update this folder with exact CI run URL, commit SHA, live endpoint test result (without disclosing secrets), and remaining limitations.
-10. Open a pull request to `main`; do not force-push or overwrite the default branch.
+4. Select a GGUF model and record its exact Hugging Face repository, file name, quantization, checksum, license, and measured RAM/VRAM usage.
+5. Deploy llama.cpp server on a separate Linux inference host. Do not deploy weights to the PHP shared host.
+6. Configure private endpoint and optional credentials in hosting environment secrets.
+7. Run the live checklist in `docs/development/REAL-INFERENCE.md` and `inference/llama.cpp/README.md`.
+8. Verify a follow-up message receives prior conversation context.
+9. Verify stopping the inference server causes `503 inference_unavailable`, never a canned fake answer.
+10. Update this folder with exact CI run URL, commit SHA, live endpoint test result (without disclosing secrets), and remaining limitations.
+11. Open/refresh a pull request to `main`; do not force-push or overwrite the default branch.
 
-## 8. Current blocker
+## 9. Current blocker
 
-A live model endpoint and model identifier have not been supplied or deployed. Without these, no agent can honestly demonstrate a real model response from the running application. The code is prepared for a compatible endpoint, but live inference remains pending configuration and end-to-end testing.
+A GGUF model, live inference host, and model identifier have not been selected/deployed. Without these, no agent can honestly demonstrate a real model response from the running application. The code is prepared for a compatible self-hosted endpoint, but live inference remains pending model selection, host deployment, and end-to-end testing.
