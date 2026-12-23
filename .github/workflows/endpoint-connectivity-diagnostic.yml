@@ -35,7 +35,6 @@ jobs:
       - name: Send one minimal authenticated API request
         shell: bash
         env:
-          LUMI_SMOKE_API_URL_CLEAN: ${{ secrets.LUMI_SMOKE_API_URL }}
           LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
         run: |
           set +e
