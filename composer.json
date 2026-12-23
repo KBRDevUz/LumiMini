@@ -12,12 +12,12 @@
   },
   "autoload": {
     "psr-4": {
-      "LumiMini\\\\": "php/"
+      "LumiMini\\": "php/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "LumiMini\\\\Tests\\\\": "tests/php/"
+      "LumiMini\\Tests\\": "tests/php/"
     }
   },
   "scripts": {
