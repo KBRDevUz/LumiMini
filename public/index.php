@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use LumiMini\API\ApiKernel;
+use LumiMini\Cognitive\OpenAiCompatibleChatModel;
 use LumiMini\Cognitive\Orchestrator;
 use LumiMini\Context\ContextBuilder;
 use LumiMini\Memory\ConversationStore;
 use LumiMini\Router\IntentRouter;
 use LumiMini\Runtime\Config;
+use LumiMini\Runtime\StreamHttpTransport;
 use LumiMini\Safety\SafetyPolicy;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -34,10 +36,20 @@ try {
     $database->exec('PRAGMA journal_mode = WAL');
     $database->exec('PRAGMA synchronous = NORMAL');
 
+    $model = $config->inferenceEnabled()
+        ? new OpenAiCompatibleChatModel(
+            $config->inferenceBaseUrl,
+            $config->inferenceModel,
+            $config->inferenceApiKey,
+            $config->inferenceTimeoutSeconds,
+            new StreamHttpTransport(),
+        )
+        : null;
+
     $kernel = new ApiKernel(
         $config,
         new ConversationStore($database),
-        new Orchestrator(new IntentRouter()),
+        new Orchestrator(new IntentRouter(), $model, $config->systemPrompt),
         new SafetyPolicy(),
         new ContextBuilder(),
     );
