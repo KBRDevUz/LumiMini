@@ -14,6 +14,8 @@ composer test
 
 Confirm `pdo_sqlite` appears in `php -m`. A test suite that skips SQLite tests is not a full pass.
 
+The rebuild transport change was syntax-checked with PHP 8.4.24 and passed `php -l`. The available validation environment did not have Composer or `pdo_sqlite`, so the full PHPUnit suite could not be run there.
+
 ## 2. Configuration checks
 
 - Missing inference base URL: service remains in explicit rule-based mode.
@@ -30,6 +32,7 @@ Verify:
 - 2xx with non-empty `choices[0].message.content` returns that content.
 - Non-2xx, invalid JSON, missing choices, empty content, oversized response and transport timeout raise an inference error.
 - Error messages returned to the API client do not leak credentials or provider response bodies.
+- Stream transport reads at most 65,537 response bytes before returning to the adapter.
 
 ## 4. Live inference acceptance test
 
