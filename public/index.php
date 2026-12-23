@@ -48,7 +48,7 @@ try {
 
     $kernel = new ApiKernel(
         $config,
-        new ConversationStore($database),
+        $conversations,
         new Orchestrator(new IntentRouter(), $model, $config->systemPrompt),
         new SafetyPolicy(),
         new ContextBuilder(),
