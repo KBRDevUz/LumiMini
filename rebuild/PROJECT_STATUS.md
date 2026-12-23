@@ -29,10 +29,10 @@
 
 ## Validation status — be exact
 
-- Earlier project revision: GitHub Actions passed PHP/Python jobs for its then-current commit. That does not validate the new PostgreSQL/Vercel changes.
-- Current branch: GitHub Actions result for the new PostgreSQL test job has not yet been inspected.
-- Local PHP syntax: not yet run against every newly added/changed file in this session.
-- Composer validate/install: not yet run for the current branch state.
+- PHP 8.2/8.3/8.4 matrix: PASS on commit `d99f013347cf9eaabc599b134840592e93d0147c`, run `51328308281`. All three jobs passed Composer validation, dependency installation, PHP syntax and PHPUnit.
+- PostgreSQL-enabled workflow run `51328387782`: FAIL before PHPUnit because `composer validate --strict` rejected the missing Composer license field. Added `license: proprietary` to match the repository's proprietary LICENSE. A fresh PostgreSQL workflow run after this fix is still required.
+- Later adapter-test additions have passed PHP syntax checks locally but have not yet been run under PHPUnit.
+- Local syntax checks were run for `StreamHttpTransport.php` and `OpenAiCompatibleChatModelTest.php`; not every changed PHP file has been linted in this session.
 - Docker image build: not run; Docker daemon unavailable in the coordinator's execution environment.
 - PostgreSQL integration: test added, but not yet observed running in CI.
 - Vercel Preview deployment: not done; no project authorization.
