@@ -21,6 +21,6 @@ final class OrchestratorTest extends TestCase
     {
         $result = (new Orchestrator(new IntentRouter()))->respond('Explain quantum mechanics');
         self::assertSame('general_message', $result['intent']);
-        self::assertStringContainsString('does not yet', $result['response']);
+        self::assertStringContainsString('cannot yet', $result['response']);
     }
 }
