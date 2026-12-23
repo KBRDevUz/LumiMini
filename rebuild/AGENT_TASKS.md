@@ -5,12 +5,13 @@ Tasks are not assigned until an agent accepts and reports its environment and br
 ## P0 — CI and implementation verification
 Owner: ChatGPT coordinator. Status: IN PROGRESS.
 
-- PostgreSQL-enabled PHPUnit workflow has passed on commit db16692d84 (run 51328715697).
-- PHP matrix has passed PHP 8.2 and 8.3 on commit 29b0c957a0; PHP 8.4 and the FrankenPHP container build are still running in run 51328619031.
-- Check the newest matrix/container build after the latest push.
-- Fix any failures and record exact output in TEST_LOG.md.
+- PostgreSQL-enabled PHPUnit workflow passed on commit db16692d84 (run 51328715697).
+- PHP matrix and FrankenPHP build passed on commit f10060634b (run 51328704432).
+- Inference configuration hardening and 9 focused PHPUnit test methods are prepared on separate branch rebuild/agent-config-validation-current; inspect its latest PHP matrix and PHPUnit runs before marking complete.
+- An initial PHP namespace escaping error was found by CI and corrected; see TEST_LOG.md.
+- Keep live inference marked BLOCKED until a real endpoint returns mode=model in the smoke workflow.
 
-Can ChatGPT do it? Yes. No user credentials needed.
+Can ChatGPT do it? Yes. No user credentials needed for code and unit tests.
 
 ## P1 — Vercel Preview deployment
 Owner: project owner + deployment-capable agent. Status: BLOCKED on account/database setup.
@@ -31,7 +32,7 @@ Owner: project owner chooses endpoint; inference agent may deploy it. Status: BL
 - If self-hosting, report hardware before choosing model weights.
 - Ensure endpoint supports /v1/chat/completions or provide exact compatible base URL.
 - Set LUMI_INFERENCE_BASE_URL, LUMI_INFERENCE_MODEL, optional LUMI_INFERENCE_API_KEY and timeout as secrets.
-- Run novel-question and multi-turn acceptance tests.
+- Run novel-question and multi-turn acceptance tests using LIVE_INFERENCE_SMOKE.md.
 
 Can ChatGPT do it? It can integrate and verify once endpoint is reachable. It cannot invent model weights, hardware or credentials.
 
