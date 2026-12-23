@@ -56,3 +56,20 @@ When inference is not configured, the API remains in explicitly labelled `rule_b
 7. Stop the model server and confirm the API returns `503 inference_unavailable`, not a fabricated answer.
 
 A green PHPUnit workflow validates the PHP adapter contract. It does not replace the live endpoint checklist above.
+
+
+## Verified live smoke test (2026-12-23)
+
+A real model was downloaded and started inside GitHub Actions using the official llama.cpp server container. The PHP application called it through the same `OpenAiCompatibleChatModel` adapter and `ApiKernel` used by the application.
+
+- Workflow: https://github.com/KBRDevUz/LumiMini/actions/runs/51328189282
+- Runtime: `ghcr.io/ggml-org/llama.cpp:server`
+- Model: `Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M`
+- Prompt: `What is 19 + 23? Reply with only the number.`
+- API mode: `model`
+- Actual response: `42`
+- Result: **PASS**
+
+This is a real neural inference test, not a mocked transport. The model ran on the ephemeral GitHub Actions runner, not on the production shared host. The model card lists Apache 2.0 and Q4_K_M at approximately 1.12 GB. The base weights are Qwen's; self-hosting them does not mean Lumi trained or owns those base weights.
+
+The workflow is `.github/workflows/live-inference-smoke.yml`; the PHP end-to-end script is `scripts/live-inference-smoke.php`. It downloads the model at runtime and stores no model weights or credentials in Git. A follow-up turn using the same conversation ID is being added as a second live acceptance check.
