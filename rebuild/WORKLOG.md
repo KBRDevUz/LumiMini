@@ -91,3 +91,13 @@ A user or agent with terminal/server access must start a real compatible model s
 - Fixed the imports in `tests/php/ApiKernelTest.php` and the exception import in `php/API/ApiKernel.php`.
 - Verified commit `5b6a0973a1b495bc47134c4f29fcd48e7e430a92`: GitHub Actions passed **13 tests / 30 assertions**. Run: https://github.com/KBRDevUz/LumiMini/actions/runs/51327745103
 - Added a further multi-turn API assertion in commit `455f2fcbca4fae3bc4e99f4f978fa1f9ee4c37e8`. Its CI run is https://github.com/KBRDevUz/LumiMini/actions/runs/51327803909 and must be checked before calling the latest branch head green.
+
+
+### Latest branch-head verification
+
+- Latest tested code commit before this documentation-only update: `455f2fcbca4fae3bc4e99f4f978fa1f9ee4c37e8`.
+- GitHub Actions: https://github.com/KBRDevUz/LumiMini/actions/runs/51327834763
+- Result: **13 tests / 34 assertions — passed**.
+- This run includes the API multi-turn history test: the second user request is asserted to receive the previous user and assistant turns in the model input.
+- The documentation update itself is commit `f38dc0dca5d99df5b74c35655e5da857cc7c0ec7`; its own Actions run was still completing at the time this entry was written. The `composer test` step for that run had already completed successfully.
+- CI green proves repository tests pass. It does not prove a real model server has been configured or that live neural inference has been tested.
