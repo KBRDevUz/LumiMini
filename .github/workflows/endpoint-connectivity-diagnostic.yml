@@ -1,0 +1,53 @@
+name: Lumi Mini endpoint connectivity diagnostic
+
+on:
+  push:
+    branches:
+      - "rebuild/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  endpoint-connectivity:
+    name: Authenticated endpoint connectivity (redacted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check required secrets and normalize edge whitespace
+        shell: bash
+        env:
+          LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        run: |
+          if [[ -z "$LUMI_SMOKE_API_URL" || -z "$LUMI_SMOKE_API_TOKEN" ]]; then
+            echo "::error::Required endpoint secrets are missing."
+            exit 2
+          fi
+          python3 -c "import os,re; from urllib.parse import urlsplit; raw=os.environ['LUMI_SMOKE_API_URL']; v=raw.strip(); p=urlsplit(v); h=p.hostname or ''; internal=any(c.isspace() or ord(c)<32 or ord(c)==127 for c in v); expected=re.fullmatch('https://[A-Za-z0-9.-]+/v1/chat',v) is not None; print('URL_RAW_LENGTH='+str(len(raw))); print('URL_NORMALIZED_LENGTH='+str(len(v))); print('URL_EDGE_WHITESPACE_REMOVED='+str(raw!=v).lower()); print('URL_INTERNAL_WHITESPACE='+str(internal).lower()); print('URL_HAS_QUOTES='+str(any(c in v for c in chr(34)+chr(39)+chr(96))).lower()); print('URL_HOST_VALID='+str(re.fullmatch('[A-Za-z0-9.-]+',h) is not None).lower()); print('URL_PATH_VALID='+str(p.path=='/v1/chat').lower()); print('URL_EXPECTED_SHAPE_AFTER_TRIM='+str(expected).lower()); print('URL_HAS_QUERY_OR_FRAGMENT='+str(bool(p.query or p.fragment)).lower()); assert expected and not internal, 'URL must be the raw HTTPS endpoint ending exactly in /v1/chat'; open(os.environ['GITHUB_ENV'],'a').write('LUMI_SMOKE_API_URL_CLEAN='+v+chr(10))"
+          echo "Endpoint secrets are present; no secret values were printed."
+
+      - name: Send one minimal authenticated API request
+        shell: bash
+        env:
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        run: |
+          set +e
+          curl --silent --show-error \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --max-redirs 0 \
+            --output /dev/null \
+            --write-out $'HTTP_STATUS=%{http_code}\nREMOTE_IP=%{remote_ip}\nTLS_VERIFY=%{ssl_verify_result}\nTOTAL_SECONDS=%{time_total}\n' \
+            --request POST \
+            --header "Accept: application/json" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $LUMI_SMOKE_API_TOKEN" \
+            --data "{\"conversation_id\":\"connectivity_diag_${GITHUB_RUN_ID}\",\"message\":\"Reply with the single word OK.\"}" \
+            "$LUMI_SMOKE_API_URL_CLEAN"
+          status=$?
+          if [[ "$status" -ne 0 ]]; then
+            echo "CURL_EXIT_CODE=$status"
+            exit "$status"
+          fi
