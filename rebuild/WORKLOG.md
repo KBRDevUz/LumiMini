@@ -52,3 +52,34 @@ These are unit tests using fake model/HTTP transport objects. They prove adapter
 ## Repository visibility fact
 
 GitHub repository metadata reported the repository visibility as **public** during this work. The master README currently describes it as a private repository, so that statement does not match GitHub's actual setting. Review repository visibility in GitHub Settings if private access is intended. No visibility change was made.
+
+
+---
+
+## Follow-up session — agent coordination and API verification
+
+### New files
+
+- `rebuild/AGENT-HANDOFF.md` — documents this ChatGPT agent's remote GitHub workspace, the fact that other agents are not visible/confirmed, task ownership, access requirements, rules for parallel work, and a start/finish report template.
+
+### Additional fixes and tests
+
+- `php/API/ApiKernel.php` — fixed the missing import for `LumiMini\\Cognitive\\InferenceException`. Without this import, the typed catch would resolve to the wrong namespace and provider failures could be returned as generic 500 errors.
+- `tests/php/ApiKernelTest.php` — added API-level tests for successful configured model output and controlled 503 behavior on inference failure.
+- `rebuild/README.md` — links the new agent handoff guide.
+- `rebuild/NEXT-STEPS.md` — separates completed code work from tasks requiring a terminal, model server or hosting access.
+
+### Workspace and access facts
+
+- This ChatGPT agent is editing the remote GitHub branch `feature/real-inference-provider` through the connected GitHub integration.
+- This session does not have a shell on the user's Windows PC and cannot start a model process on that computer.
+- No live inference endpoint or model credentials have been provided to this session.
+- Other AI agents' identities, workspaces and progress are not visible; they are explicitly marked unknown in `AGENT-HANDOFF.md` rather than guessed.
+
+### Verification status
+
+The new API tests and namespace fix were committed after the previously green Actions run. Therefore, the previous 11-test green run does **not** verify these latest commits. Check the newest GitHub Actions run and append its exact URL, test count and result here before claiming this follow-up is CI-verified.
+
+### Remaining external work
+
+A user or agent with terminal/server access must start a real compatible model server and configure the PHP host to reach it. A localhost model server on the user's PC will not be reachable from remote shared hosting without a secured network path/tunnel. The live neural response acceptance gate remains open.
