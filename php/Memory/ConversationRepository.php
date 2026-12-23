@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LumiMini\\Memory;
+namespace LumiMini\Memory;
 
 interface ConversationRepository
 {
