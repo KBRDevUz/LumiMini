@@ -15,8 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Check required secrets
-        id: preflight
+      - name: Check required secrets and validate URL shape
         shell: bash
         env:
           LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
@@ -26,7 +25,27 @@ jobs:
             echo "::error::Required endpoint secrets are missing."
             exit 2
           fi
-          echo "Secrets are configured; values will not be printed."
+          python3 - <<'PY'
+          import os
+          import re
+          from urllib.parse import urlsplit
+
+          value = os.environ["LUMI_SMOKE_API_URL"]
+          parsed = urlsplit(value)
+          host = parsed.hostname or ""
+          expected = re.fullmatch(r"https://[A-Za-z0-9.-]+/v1/chat", value) is not None
+          print(f"URL_LENGTH={len(value)}")
+          print(f"URL_EXPECTED_SHAPE={str(expected).lower()}")
+          print(f"URL_HAS_WHITESPACE={str(any(ch.isspace() for ch in value)).lower()}")
+          print(f"URL_HAS_CONTROL={str(any(ord(ch) < 32 or ord(ch) == 127 for ch in value)).lower()}")
+          print(f"URL_HAS_QUOTES={str(any(ch in value for ch in chr(34) + chr(39) + chr(96))).lower()}")
+          print(f"URL_HAS_USERINFO={str(parsed.username is not None or parsed.password is not None).lower()}")
+          print(f"URL_HAS_QUERY_OR_FRAGMENT={str(bool(parsed.query or parsed.fragment)).lower()}")
+          print(f"URL_HOST_VALID={str(re.fullmatch(r'[A-Za-z0-9.-]+', host) is not None).lower()}")
+          print(f"URL_PATH_VALID={str(parsed.path == '/v1/chat').lower()}")
+          if not expected:
+              raise SystemExit("URL must be the raw HTTPS URL ending exactly in /v1/chat, without quotes, spaces, query, or fragment.")
+          print("Secrets are configured; secret values were not printed.")
 
       - name: Send one minimal authenticated API request
         shell: bash
