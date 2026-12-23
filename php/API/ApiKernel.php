@@ -16,7 +16,7 @@ final class ApiKernel
 {
     public function __construct(
         private readonly Config $config,
-        private readonly ConversationStore $conversations,
+        private readonly ConversationRepository $conversations,
         private readonly Orchestrator $orchestrator,
         private readonly SafetyPolicy $policy,
         private readonly ContextBuilder $contextBuilder,
