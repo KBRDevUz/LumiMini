@@ -1,0 +1,10 @@
+:80 {
+    root * /app/public
+    php_server
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Cache-Control no-store
+    }
+}
