@@ -7,6 +7,7 @@ on:
       - feature/real-inference-phase2
     paths:
       - .github/workflows/live-inference-smoke.yml
+      - scripts/live-inference-smoke.php
 
 jobs:
   live-inference:
