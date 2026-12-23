@@ -302,3 +302,7 @@ The final architecture must remain modular, portable and independent of any sing
 ## Phase 1 implementation
 
 The current PHP core implementation, API contract, shared-hosting instructions, and explicit capability limits are documented in [`docs/phase-1-status.md`](docs/phase-1-status.md), [`docs/api/http-api.md`](docs/api/http-api.md), and [`docs/deployment/shared-hosting.md`](docs/deployment/shared-hosting.md). The master specification above remains the target architecture; it is not a claim that every planned module has been implemented.
+
+## License
+
+This source is provided under the proprietary, view-only terms in [`LICENSE`](LICENSE). It is not open source: viewing is permitted, but operational use, execution, modification, redistribution, and other use require prior written permission. A license restricts legal permissions; it cannot technically prevent people from accessing or copying source made publicly available.
