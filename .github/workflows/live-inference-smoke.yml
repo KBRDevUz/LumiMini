@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "rebuild/**"
+      - "agent/**"
   workflow_dispatch:
 
 permissions:
@@ -11,9 +12,9 @@ permissions:
 
 jobs:
   live-inference:
-    name: Real model HTTP acceptance
+    name: Real model HTTP and response-quality acceptance
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,8 +25,10 @@ jobs:
           php-version: "8.3"
           coverage: none
 
-      - name: Check smoke-test syntax
-        run: php -l scripts/live-inference-smoke.php
+      - name: Check live-test syntax
+        run: |
+          php -l scripts/live-inference-smoke.php
+          php -l scripts/live-quality-eval.php
 
       - name: Check whether live endpoint secrets are configured
         id: preflight
@@ -41,9 +44,16 @@ jobs:
             echo "::notice::Live inference skipped: configure LUMI_SMOKE_API_URL and LUMI_SMOKE_API_TOKEN repository secrets."
           fi
 
-      - name: Call deployed Lumi Mini API and verify real model mode
+      - name: Verify real model response and multi-turn context
         if: steps.preflight.outputs.configured == 'true'
         env:
           LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
           LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
         run: php scripts/live-inference-smoke.php
+
+      - name: Evaluate live response quality
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          LUMI_SMOKE_API_URL: ${{ secrets.LUMI_SMOKE_API_URL }}
+          LUMI_SMOKE_API_TOKEN: ${{ secrets.LUMI_SMOKE_API_TOKEN }}
+        run: php scripts/live-quality-eval.php
