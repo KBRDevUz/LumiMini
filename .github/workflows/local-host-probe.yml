@@ -1,0 +1,22 @@
+name: Local inference host probe checks
+
+on:
+  push:
+    branches:
+      - "agent/local-inference-runtime"
+  pull_request:
+    branches:
+      - "rebuild/real-inference-handoff"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate POSIX shell syntax
+        run: sh -n scripts/host-capabilities.sh
+      - name: Run safe host probe in CI
+        run: sh scripts/host-capabilities.sh
