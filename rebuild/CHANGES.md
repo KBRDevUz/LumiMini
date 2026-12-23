@@ -4,57 +4,48 @@
 
 Branch: rebuild/real-inference-handoff.
 
-### Runtime and storage changes
+### Runtime and storage
 
 - Added ConversationRepository as the storage contract.
-- Existing SQLite ConversationStore now implements the contract for local development.
-- Added PostgresConversationStore with per-user/per-conversation history retrieval, newest-message limiting, chronological return order and atomic user/assistant exchange writes.
+- SQLite ConversationStore implements the contract for local development.
+- Added PostgresConversationStore with scoped history reads, newest-message limiting, chronological order and atomic user/assistant writes.
 - Added database/migrations/001_create_messages.postgres.sql.
-- ApiKernel now depends on ConversationRepository rather than a concrete SQLite class.
+- ApiKernel now depends on the storage interface.
 - public/index.php selects PostgreSQL when LUMI_DATABASE_DSN is set.
-- Vercel production fails closed if LUMI_DATABASE_DSN is missing; it does not silently fall back to ephemeral SQLite.
-- Added PostgreSQL integration tests for ordering, recent limits and cross-user isolation.
+- Vercel fails closed if the PostgreSQL DSN is missing; it does not silently use ephemeral SQLite.
+- Added /ready to check database readiness separately from /health liveness.
+- Added PostgreSQL integration tests for ordering, recent limits and user isolation.
 
-### Vercel deployment
+### Vercel packaging
 
-- Added root Dockerfile using FrankenPHP PHP 8.4 and pdo_pgsql.
+- Added FrankenPHP PHP 8.4 Dockerfile with pdo_pgsql.
 - Added Caddyfile using Vercel's PORT environment variable.
 - Added vercel.json selecting the Container framework.
-- Added .dockerignore to exclude tests, docs, local databases and secrets from the image.
-- Updated .env.example with PostgreSQL and optional OpenAI-compatible inference settings.
-- Updated VERCEL_DEPLOYMENT.md and OWNER_GUIDE.md with owner-side setup instructions.
+- Added .dockerignore to keep tests, docs, local data and secrets out of the image.
+- Added PostgreSQL and inference settings to .env.example.
+- Updated VERCEL_DEPLOYMENT.md and OWNER_GUIDE.md.
 
-### CI
+### CI and test evidence
 
-- Updated PHP tests workflow to start PostgreSQL 16 and install pdo_pgsql + pdo_sqlite.
-- Added PostgreSQL integration tests to the PHPUnit run.
-- Kept PHP 8.2/8.3/8.4 syntax and PHPUnit matrix in php-ci.yml.
-- The PHP CI matrix run 51328308281 passed on commit d99f013347cf9eaabc599b134840592e93d0147c. It ran Composer validation/install, PHP syntax checks and PHPUnit on all three PHP versions.
-- That passing run predates the last owner/docs updates and the latest PostgreSQL workflow. The newest PostgreSQL-enabled PHP tests run is still queued/in progress and must be checked before calling the current head green.
+- PHP 8.2/8.3/8.4 Composer validation, install, syntax and PHPUnit passed in run 51328704432 on commit f10060634b3e7e85d162bf5b974c49a459343719.
+- FrankenPHP Docker image build passed in the same run.
+- PostgreSQL-enabled PHPUnit integration passed in run 51328715697 on commit db16692d8472192099ea0280077a58bf346dccb0.
+- Earlier matrix and container build passed in run 51328619031 on commit 29b0c957a0024bb9d06b7be2f96a9e8fe2582a1e.
+- An earlier PostgreSQL workflow run failed at strict Composer validation due missing license metadata; added proprietary license metadata and subsequent workflow passed.
 
-### Agent coordination
+### Parallel contributions
 
-- WORKSPACE_MAP.md states where ChatGPT is working and explicitly records that other agents' locations/status are unknown.
-- AGENT_TASKS.md shows who can own PHP QA, Vercel deployment, inference hosting and operations.
-- AI_HANDOFF.md defines branch, task, evidence and security rules.
-- OWNER_GUIDE.md separates what the owner must do from what ChatGPT can continue independently.
+- A parallel contributor session committed the bounded inference transport, additional OpenAiCompatibleChatModel tests, PHP CI matrix and agent handoff notes.
+- Its workspace report says ChatGPT remote tools plus isolated PHP 8.4.24 container, not the user's PC. Exact model identity cannot be established from GitHub author metadata.
+- Current session committed PostgreSQL/Vercel storage and packaging, readiness endpoint, integration CI and coordination updates.
+- Workspace map records unknown agent identity and branch ownership; do not assume unreported agents are active.
 
-## Validation truth
+### Branch divergence
 
-- No Vercel project has been linked or deployed from this session.
-- No production PostgreSQL credentials have been provided.
-- Docker image build has not run in the coordinator environment (no Docker daemon).
-- No inference endpoint/model ID/credentials have been configured.
+GitHub compare reports rebuild/real-inference-handoff is 84 commits ahead and 40 behind feature/real-inference-phase2 at the latest check. Do not merge or rebase blindly; review the complete diff first.
+
+## Remaining blockers
+
+- No Vercel Preview or production PostgreSQL has been configured.
+- No inference endpoint/model ID or credentials have been configured.
 - No live model answer has been verified.
-- Do not merge to main or claim production readiness until current CI, Docker, Preview, database persistence and live inference acceptance all pass.
-
-
-## 2026-12-23 — Composer validation and CI follow-up
-
-- Inspected the repository's `LICENSE`: it is a proprietary, source-visible license. Added `"license": "proprietary"` to `composer.json` so `composer validate --strict` can pass without misrepresenting the project as open source.
-- Before this fix, PostgreSQL-enabled workflow run `51328387782` failed at Composer validation with the warning "No license specified"; PHPUnit did not run.
-- After the fix, PostgreSQL-enabled workflow run `51328615273` passed: PHPUnit 11.5.58, 17 tests, 41 assertions. This includes the four new inference adapter cases and PostgreSQL repository tests.
-- PHP 8.2/8.3/8.4 matrix run `51328308281` passed on commit `d99f013347cf9eaabc599b134840592e93d0147c`; this predates the latest test additions.
-- New PHP matrix + FrankenPHP container build run `51328615192` was still queued at the last check.
-- Vercel commit status showed a build rate-limit failure. No successful Preview deployment is confirmed.
-- Updated `TEST_LOG.md`, `PROJECT_STATUS.md`, and `README.md` with verified results and remaining blockers.
