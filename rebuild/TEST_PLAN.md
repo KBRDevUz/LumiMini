@@ -14,7 +14,7 @@ composer test
 
 Confirm `pdo_sqlite` appears in `php -m`. A test suite that skips SQLite tests is not a full pass.
 
-The rebuild transport change was syntax-checked with PHP 8.4.24 and passed `php -l`. The available validation environment did not have Composer or `pdo_sqlite`, so the full PHPUnit suite could not be run there.
+The corrected rebuild transport was syntax-checked in the ChatGPT container with PHP 8.4.24 and passed `php -l`. The earlier GitHub Actions matrix found and exposed an extra namespace backslash; it has been corrected. The existing PHPUnit workflow passed 11 tests / 28 assertions on an earlier commit, but the corrected source still needs a fresh matrix run. Open GitHub Actions → Lumi Mini PHP CI → Run workflow on branch `rebuild/real-inference-handoff`.
 
 ## 2. Configuration checks
 
