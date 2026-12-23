@@ -8,7 +8,7 @@ Owner: ChatGPT coordinator. Status: IN PROGRESS.
 - PostgreSQL-enabled PHPUnit workflow passed on commit db16692d84 (run 51328715697).
 - PHP matrix and FrankenPHP build passed on commit f10060634b (run 51328704432).
 - Inference configuration hardening and 9 focused PHPUnit test methods are prepared on separate branch rebuild/agent-config-validation-current; inspect its latest PHP matrix and PHPUnit runs before marking complete.
-- An initial PHP namespace escaping error was found by CI and corrected; see TEST_LOG.md.
+- An initial PHP namespace escaping error was found by CI and corrected. The corrected code passed PHPUnit (26 tests, 55 assertions) and the PHP 8.2/8.3/8.4 jobs on the earlier branch; clean replay against the latest PR #8 head is still required.
 - Keep live inference marked BLOCKED until a real endpoint returns mode=model in the smoke workflow.
 
 Can ChatGPT do it? Yes. No user credentials needed for code and unit tests.
