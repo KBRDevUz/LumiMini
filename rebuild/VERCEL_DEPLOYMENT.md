@@ -1,76 +1,85 @@
-# Vercel deployment status and decision
+# Vercel deployment — current implementation
 
-## Intended topology
+## Topology
 
-Use Vercel for the PHP HTTP application only. Keep model inference behind the existing OpenAI-compatible HTTP boundary and run it on a separate inference host/provider.
+    Client
+      |
+      v
+    Vercel Container Function
+    PHP 8.4 + FrankenPHP + Caddy
+      |                         |
+      |                         +--> Managed PostgreSQL
+      |
+      +--> HTTPS OpenAI-compatible inference endpoint
+               |
+               +--> Separate model host/provider (GGUF + llama.cpp if self-hosted)
 
-```text
-Client
-  |
-  v
-Vercel Container (FrankenPHP + PHP)
-  |                         |
-  |                         +--> Managed PostgreSQL
-  |
-  +--> HTTPS OpenAI-compatible inference endpoint
-           |
-           +--> Separate model host/provider
-```
+Vercel is selected for the PHP API. PostgreSQL stores durable conversations. Model inference remains a separate service.
 
-Do not put large GGUF weights or a persistent `llama.cpp` model process inside a normal request-driven PHP container. The application container may scale down; model serving and durable data should be separate services.
+## Vercel platform notes
 
-## Code now present on this branch
+Vercel supports a root Dockerfile as a Container Function when the Container preset is selected. The container must listen on port 80 or configured PORT. Function containers scale with requests and scale down when idle; local filesystem writes are not durable/shared. A persistent GGUF model process should not be bundled into this request-serving function.
 
-- `Dockerfile`: FrankenPHP PHP 8.4 container, installs `pdo_pgsql`, installs Composer production dependencies and copies app files.
-- `Caddyfile`: web server configuration for FrankenPHP.
-- `vercel.json`: selects Vercel's container framework.
-- `PostgresConversationStore`: PostgreSQL repository implementation.
-- `ConversationRepository`: storage abstraction used by the API kernel.
-- `public/index.php`: selects PostgreSQL when `LUMI_DATABASE_DSN` is set to a `pgsql:` DSN. On Vercel, it fails closed if that DSN is missing instead of falling back to ephemeral SQLite.
-- `OpenAiCompatibleChatModel`: separate HTTP client for a configured inference endpoint.
+Official references:
+- https://vercel.com/kb/guide/deploy-php-on-vercel-with-docker
+- https://vercel.com/kb/guide/docker
+- https://vercel.com/changelog/deploy-a-container-from-a-plain-dockerfile
 
-These files have been inspected in source. Their existence is not proof of a successful Docker build or production deployment.
+## Files added
 
-## Required Vercel environment variables
+- Root Dockerfile: FrankenPHP PHP 8.4 image with pdo_pgsql.
+- Root Caddyfile: serves public/ and binds to PORT (defaults to 80).
+- Root vercel.json: selects the container framework.
+- Root .dockerignore: excludes tests, docs, local data and secrets from the image.
 
-Configure them in Vercel Project Settings, not in Git:
+The Docker build installs production Composer dependencies and packages PHP source plus the public front controller. The image does not contain model weights or runtime credentials.
 
-- `LUMI_API_TOKENS`: JSON array mapping long random bearer tokens to internal user IDs.
-- `LUMI_DATABASE_DSN`: PostgreSQL PDO DSN, e.g. `pgsql:host=...;port=5432;dbname=...`.
-- `LUMI_DATABASE_USER`
-- `LUMI_DATABASE_PASSWORD`
-- `LUMI_INFERENCE_BASE_URL`
-- `LUMI_INFERENCE_MODEL`
-- `LUMI_INFERENCE_API_KEY` if required by the inference endpoint.
-- `LUMI_INFERENCE_TIMEOUT_SECONDS` as appropriate.
+## Database configuration
 
-Never commit credentials, paste them into public issues, or bake them into Docker image layers.
+The app uses PostgresConversationStore when LUMI_DATABASE_DSN is set. On Vercel (VERCEL=1), absence of this DSN causes a controlled initialization failure; it does not silently fall back to ephemeral SQLite.
 
-## Remaining deployment validation
+Set these Vercel environment variables:
+- LUMI_DATABASE_DSN: for example pgsql:host=DB_HOST;port=5432;dbname=DB_NAME;sslmode=require
+- LUMI_DATABASE_USER
+- LUMI_DATABASE_PASSWORD
+- LUMI_API_TOKENS: JSON array of per-user random bearer tokens and internal user IDs
 
-1. Confirm the Vercel project uses the Container framework and builds the root Dockerfile.
-2. Build the Docker image locally or in CI; record the exact result.
-3. Confirm the container listens on the configured port and `GET /health` succeeds.
-4. Confirm the configured PDO PostgreSQL driver is present.
-5. Confirm the PostgreSQL service is reachable over TLS/private networking as supported by the provider.
-6. Verify table creation, insert/read ordering, transactional exchange persistence and per-user isolation.
-7. Restart/redeploy the app and verify history remains in PostgreSQL.
-8. Configure a real inference endpoint and verify authenticated `POST /v1/chat` returns `mode: model` and a meaningful answer.
-9. Verify inference failure returns controlled `503` and does not save fabricated assistant text.
+The schema is in database/migrations/001_create_messages.postgres.sql and is also initialized idempotently by the adapter. Use managed PostgreSQL with TLS and backups. Never place real credentials in Git.
 
-## Current verified status
+For local development, omit LUMI_DATABASE_DSN and use SQLite with pdo_sqlite.
 
-- Dockerfile, Caddyfile and Vercel config exist in this branch: YES.
-- PostgreSQL repository implementation exists: YES.
-- PostgreSQL repository integration tests exist: YES.
-- A prior GitHub Actions PHP test workflow passed 11 tests / 28 assertions on an earlier commit; check fresh CI after latest changes.
-- Docker image build on the current branch: NOT VERIFIED.
-- Live Vercel deployment: NOT VERIFIED.
-- Durable production PostgreSQL service configured: NOT VERIFIED.
-- Inference endpoint configured: NO.
-- Live neural response verified: NO.
-- Production deployment ready: NO.
+## Inference configuration
 
-## Next concrete task
+Set only after a real endpoint is selected:
+- LUMI_INFERENCE_BASE_URL
+- LUMI_INFERENCE_MODEL
+- LUMI_INFERENCE_API_KEY (only if required)
+- LUMI_INFERENCE_TIMEOUT_SECONDS
 
-Run the current GitHub Actions workflow and a Docker build. Then deploy a preview with managed PostgreSQL. Only after persistence and API checks pass should the team connect the model endpoint and run the live acceptance tests in [TEST_PLAN.md](TEST_PLAN.md).
+The configured base URL must be the API prefix before /chat/completions. Example: if the server path is https://host.example/v1/chat/completions, use https://host.example/v1.
+
+Do not expose the inference endpoint directly to browsers. Require HTTPS and authentication. Do not commit API keys.
+
+## Owner deployment checklist
+
+1. Push/merge only after current branch CI is green and reviewed.
+2. Import KBRDevUz/LumiMini into Vercel or link the existing project.
+3. Set framework preset to Container if Vercel does not detect the root Dockerfile.
+4. Create managed PostgreSQL and set DSN/user/password secrets.
+5. Set LUMI_API_TOKENS using a fresh random token; never reuse test values.
+6. Deploy a Preview.
+7. Check deployment logs and /health.
+8. Send an authenticated test request; confirm history persists.
+9. Configure a compatible inference endpoint and model ID.
+10. Run live acceptance in TEST_PLAN.md.
+
+## Current truth
+
+- Vercel deployment files: committed on rebuild branch.
+- PostgreSQL adapter/schema/tests: committed on rebuild branch.
+- CI result for latest changes: not yet inspected.
+- Docker build: not run in coordinator environment.
+- Vercel project linked/deployed: no.
+- PostgreSQL production database configured: no.
+- Inference endpoint configured: no.
+- Real neural response verified: no.
