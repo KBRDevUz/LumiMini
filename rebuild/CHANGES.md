@@ -49,3 +49,14 @@ GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40
 - No Vercel Preview or production PostgreSQL has been configured.
 - No inference endpoint/model ID or credentials have been configured.
 - No live model answer has been verified.
+
+## 2026-12-23 — live inference smoke-test hardening
+
+Branch: `agent/chatgpt-live-inference-smoke`, based on PR #8 head commit `d072d0a6767fb2df89f1cf8b3887eefba0582c35`.
+
+- Reviewed the existing `scripts/live-inference-smoke.php`, its manual workflow and `rebuild/LIVE_INFERENCE_SMOKE.md` before editing. Kept the existing contributor's paths and environment-variable contract; removed a temporary duplicate entrypoint rather than maintaining two competing scripts.
+- Hardened the live probe to require the same conversation ID on both turns and verify that the follow-up receives at least two prior context messages.
+- Strengthened the novel prompt assertion to check both the subject ("blue") and the requested phrase ("Rayleigh scattering").
+- Updated the workflow so pushes and pull requests run PHP syntax validation only; the real network test remains manual-dispatch-only and uses repository secrets.
+- Documented that `mode=model` and response content prove the API path but do not cryptographically identify model weights. Provider/server logs are still needed to substantiate the exact model ID.
+- No endpoint URL or bearer token was available in this session. Live inference was not run and is not claimed as passed.
