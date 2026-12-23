@@ -40,9 +40,17 @@ Branch: rebuild/real-inference-handoff.
 - Current session committed PostgreSQL/Vercel storage and packaging, readiness endpoint, integration CI and coordination updates.
 - Workspace map records unknown agent identity and branch ownership; do not assume unreported agents are active.
 
-### Branch divergence
+## 2026-12-23 — Real inference acceptance probe
 
-GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40 behind feature/real-inference-phase2 at the latest check. Do not merge or rebase blindly; review the complete diff first.
+- Added `scripts/live-inference-smoke.php`: two actual HTTP requests to a deployed Lumi Mini API, no fake transport or canned fallback.
+- The probe requires HTTP 200 and `mode=model`, checks a novel science answer, then checks that a follow-up recalls the phrase from the previous turn.
+- Added a manual GitHub Actions workflow at `.github/workflows/live-inference-smoke.yml`. It reads only the two dedicated secrets `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN`.
+- Added `rebuild/LIVE_INFERENCE_SMOKE.md` with setup, local command and strict PASS criteria.
+- This tooling makes the live check reproducible; it does not itself prove a live model response. The workflow has not been dispatched with real endpoint credentials.
+
+## Branch divergence
+
+GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40 behind feature/real-inference-phase2 at the latest checked comparison. Do not merge or rebase blindly; review the complete diff first.
 
 ## Remaining blockers
 
