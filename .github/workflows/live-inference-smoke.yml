@@ -50,9 +50,19 @@ jobs:
         run: |
           ready=0
           for attempt in $(seq 1 240); do
-            if curl --silent --fail http://127.0.0.1:8080/health >/dev/null; then
+            running="$(docker inspect --format='{{.State.Running}}' lumi-llama 2>/dev/null || echo false)"
+            if [ "$running" != "true" ]; then
+              docker logs lumi-llama || true
+              echo "llama.cpp container exited before becoming ready."
+              exit 1
+            fi
+            if curl --silent --show-error --max-time 3 --fail http://127.0.0.1:8080/health >/dev/null 2>&1; then
               ready=1
               break
+            fi
+            if [ $((attempt % 12)) -eq 0 ]; then
+              echo "Still waiting for model load (attempt $attempt)..."
+              docker logs --tail=25 lumi-llama || true
             fi
             sleep 5
           done
