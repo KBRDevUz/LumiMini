@@ -55,6 +55,18 @@ try {
         $conversations = new ConversationStore($database);
     }
 
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+        && (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/') === '/ready') {
+        $database->query('SELECT 1')->fetchColumn();
+        http_response_code(200);
+        echo json_encode([
+            'status' => 'ready',
+            'database' => 'ok',
+            'inference_configured' => $config->inferenceEnabled(),
+        ], JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
     $model = $config->inferenceEnabled()
         ? new OpenAiCompatibleChatModel(
             $config->inferenceBaseUrl,
