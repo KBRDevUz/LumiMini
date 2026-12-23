@@ -25,6 +25,10 @@
 
 A provider adapter is not a model. This branch is not proven to produce a real neural answer until configuration is completed and an end-to-end request returns generated text from a running model. A mocked test is not a live inference test.
 
+## Repository visibility
+
+GitHub metadata showed this repository is currently public during the rebuild. The root README says "Private GitHub Repository", which is inaccurate unless repository visibility is changed. No visibility change was made.
+
 ## Security rules
 
 - Never commit API keys, bearer tokens, model weights, private customer data or production database files.
