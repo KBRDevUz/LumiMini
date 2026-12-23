@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LumiMini\\Runtime;
+namespace LumiMini\Runtime;
 
 use RuntimeException;
 
