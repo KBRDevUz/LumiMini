@@ -14,6 +14,11 @@ final class Config
         private readonly array $apiTokens,
         public readonly int $maxMessageLength,
         public readonly int $contextMessageLimit,
+        public readonly ?string $inferenceBaseUrl,
+        public readonly ?string $inferenceModel,
+        public readonly ?string $inferenceApiKey,
+        public readonly int $inferenceTimeoutSeconds,
+        public readonly string $systemPrompt,
     ) {
     }
 
@@ -40,15 +45,32 @@ final class Config
         }
 
         $databasePath = getenv('LUMI_DATABASE_PATH');
-        $maxLength = self::positiveInt('LUMI_MAX_MESSAGE_LENGTH', 4000);
-        $contextLimit = self::positiveInt('LUMI_CONTEXT_MESSAGE_LIMIT', 8);
+        $baseUrl = self::optionalString('LUMI_INFERENCE_BASE_URL');
+        $model = self::optionalString('LUMI_INFERENCE_MODEL');
+        if ($baseUrl !== null && $model === null) {
+            throw new RuntimeException('LUMI_INFERENCE_MODEL is required when inference is configured.');
+        }
+        if ($baseUrl !== null && !filter_var($baseUrl, FILTER_VALIDATE_URL)) {
+            throw new RuntimeException('LUMI_INFERENCE_BASE_URL must be a valid absolute URL.');
+        }
 
         return new self(
             is_string($databasePath) && $databasePath !== '' ? $databasePath : dirname(__DIR__, 2) . '/var/lumi.sqlite',
             $tokens,
-            min($maxLength, 20000),
-            min($contextLimit, 50),
+            min(self::positiveInt('LUMI_MAX_MESSAGE_LENGTH', 4000), 20000),
+            min(self::positiveInt('LUMI_CONTEXT_MESSAGE_LIMIT', 8), 50),
+            $baseUrl,
+            $model,
+            self::optionalString('LUMI_INFERENCE_API_KEY'),
+            min(self::positiveInt('LUMI_INFERENCE_TIMEOUT_SECONDS', 45), 120),
+            self::optionalString('LUMI_SYSTEM_PROMPT')
+                ?? 'You are Lumi Mini, a helpful conversational assistant. Answer the user directly, accurately, and in the language they use. Do not claim to have tools or knowledge you do not have.',
         );
+    }
+
+    public function inferenceEnabled(): bool
+    {
+        return $this->inferenceBaseUrl !== null && $this->inferenceModel !== null;
     }
 
     public function userForBearerToken(string $token): ?string
@@ -60,6 +82,12 @@ final class Config
             }
         }
         return null;
+    }
+
+    private static function optionalString(string $name): ?string
+    {
+        $value = getenv($name);
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     private static function positiveInt(string $name, int $default): int
