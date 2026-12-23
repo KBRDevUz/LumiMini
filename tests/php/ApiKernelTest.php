@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LumiMini\Tests;
+
+use LumiMini\API\ApiKernel;
+use LumiMini\Cognitive\Orchestrator;
+use LumiMini\Context\ContextBuilder;
+use LumiMini\Memory\ConversationStore;
+use LumiMini\Router\IntentRouter;
+use LumiMini\Runtime\Config;
+use LumiMini\Safety\SafetyPolicy;
+use PDO;
+use PHPUnit\Framework\TestCase;
+
+final class ApiKernelTest extends TestCase
+{
+    private ApiKernel $kernel;
+    private string $tokenA = 'a12345678901234567890123456789012345678';
+    private string $tokenB = 'b12345678901234567890123456789012345678';
+
+    protected function setUp(): void
+    {
+        if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+            self::markTestSkipped('PDO SQLite is not installed in this environment.');
+        }
+        putenv('LUMI_API_TOKENS=' . json_encode([
+            ['token' => $this->tokenA, 'user_id' => 'alice'],
+            ['token' => $this->tokenB, 'user_id' => 'bob'],
+        ], JSON_THROW_ON_ERROR));
+        putenv('LUMI_MAX_MESSAGE_LENGTH=4000');
+        putenv('LUMI_CONTEXT_MESSAGE_LIMIT=8');
+
+        $this->kernel = new ApiKernel(
+            Config::fromEnvironment(),
+            new ConversationStore(new PDO('sqlite::memory:')),
+            new Orchestrator(new IntentRouter()),
+            new SafetyPolicy(),
+            new ContextBuilder(),
+        );
+    }
+
+    public function testUnauthenticatedRequestsAreRejected(): void
+    {
+        $result = $this->kernel->handle('POST', '/v1/chat', [], '{"message":"hello"}');
+        self::assertSame(401, $result['status']);
+    }
+
+    public function testOversizedRequestBodyIsRejected(): void
+    {
+        $result = $this->kernel->handle(
+            'POST',
+            '/v1/chat',
+            ['Authorization' => 'Bearer ' . $this->tokenA],
+            str_repeat('x', 65537),
+        );
+        self::assertSame(413, $result['status']);
+    }
+
+    public function testConversationHistoryIsIsolatedByAuthenticatedUser(): void
+    {
+        $conversationId = 'shared-id';
+        $first = $this->request($this->tokenA, $conversationId, 'Hello');
+        $second = $this->request($this->tokenA, $conversationId, 'What can you do?');
+        $otherUser = $this->request($this->tokenB, $conversationId, 'Hello');
+
+        self::assertSame(200, $first['status']);
+        self::assertSame(2, $second['body']['context_messages']);
+        self::assertSame(0, $otherUser['body']['context_messages']);
+    }
+
+    /** @return array{status: int, body: array<string, mixed>} */
+    private function request(string $token, string $conversationId, string $message): array
+    {
+        return $this->kernel->handle(
+            'POST',
+            '/v1/chat',
+            ['Authorization' => 'Bearer ' . $token],
+            json_encode(['conversation_id' => $conversationId, 'message' => $message], JSON_THROW_ON_ERROR),
+        );
+    }
+}

@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LumiMini\Runtime;
+
+use RuntimeException;
+
+final class Config
+{
+    /** @param array<string, string> $apiTokens */
+    private function __construct(
+        public readonly string $databasePath,
+        private readonly array $apiTokens,
+        public readonly int $maxMessageLength,
+        public readonly int $contextMessageLimit,
+    ) {
+    }
+
+    public static function fromEnvironment(): self
+    {
+        $rawTokens = getenv('LUMI_API_TOKENS');
+        $decoded = is_string($rawTokens) && $rawTokens !== ''
+            ? json_decode($rawTokens, true, 16, JSON_THROW_ON_ERROR)
+            : [];
+
+        if (!is_array($decoded) || !array_is_list($decoded)) {
+            throw new RuntimeException('LUMI_API_TOKENS must be a JSON array.');
+        }
+
+        $tokens = [];
+        foreach ($decoded as $entry) {
+            if (!is_array($entry) || !isset($entry['token'], $entry['user_id'])
+                || !is_string($entry['token']) || strlen($entry['token']) < 32
+                || !is_string($entry['user_id'])
+                || !preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $entry['user_id'])) {
+                throw new RuntimeException('Each API token entry must contain a 32+ character token and a valid user_id.');
+            }
+            $tokens[hash('sha256', $entry['token'])] = $entry['user_id'];
+        }
+
+        $databasePath = getenv('LUMI_DATABASE_PATH');
+        $maxLength = self::positiveInt('LUMI_MAX_MESSAGE_LENGTH', 4000);
+        $contextLimit = self::positiveInt('LUMI_CONTEXT_MESSAGE_LIMIT', 8);
+
+        return new self(
+            is_string($databasePath) && $databasePath !== '' ? $databasePath : dirname(__DIR__, 2) . '/var/lumi.sqlite',
+            $tokens,
+            min($maxLength, 20000),
+            min($contextLimit, 50),
+        );
+    }
+
+    public function userForBearerToken(string $token): ?string
+    {
+        $candidate = hash('sha256', $token);
+        foreach ($this->apiTokens as $hash => $userId) {
+            if (hash_equals($hash, $candidate)) {
+                return $userId;
+            }
+        }
+        return null;
+    }
+
+    private static function positiveInt(string $name, int $default): int
+    {
+        $value = getenv($name);
+        if ($value === false || $value === '') {
+            return $default;
+        }
+        if (!ctype_digit($value) || (int) $value < 1) {
+            throw new RuntimeException($name . ' must be a positive integer.');
+        }
+        return (int) $value;
+    }
+}

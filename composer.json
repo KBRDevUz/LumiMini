@@ -1,0 +1,30 @@
+{
+  "name": "lumi-mini/core",
+  "description": "A lightweight PHP-first conversational engine for shared hosting.",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-json": "*",
+    "ext-pdo": "*",
+    "ext-pdo_sqlite": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "LumiMini\\": "php/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "LumiMini\\Tests\\": "tests/php/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

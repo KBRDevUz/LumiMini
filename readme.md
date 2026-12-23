@@ -298,3 +298,7 @@ Then develop the remote Python services as independent extensions.
 The final architecture must remain modular, portable and independent of any single AI provider.
 
 **LUMI MINI — Independent Intelligence. Minimal Resources.**
+
+## Phase 1 implementation
+
+The current PHP core implementation, API contract, shared-hosting instructions, and explicit capability limits are documented in [`docs/phase-1-status.md`](docs/phase-1-status.md), [`docs/api/http-api.md`](docs/api/http-api.md), and [`docs/deployment/shared-hosting.md`](docs/deployment/shared-hosting.md). The master specification above remains the target architecture; it is not a claim that every planned module has been implemented.
