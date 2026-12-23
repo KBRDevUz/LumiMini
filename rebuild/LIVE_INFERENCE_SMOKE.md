@@ -28,7 +28,7 @@ HTTP is accepted only for loopback addresses. Public endpoints must use HTTPS.
 The script sends two real requests to the deployed API using the same generated conversation ID:
 
 1. A novel science question that asks the model to include the exact phrase `Rayleigh scattering`.
-2. A follow-up asking the model to recall that phrase from the previous turn.
+2. A follow-up asking the model to recall that phrase from the previous turn. The API must report at least two prior context messages on this second request.
 
 Both responses must return HTTP 200, contain non-empty text, and report `mode=model`. The expected phrase must appear in both answers. A `rule_based` response fails. An API error, malformed JSON, oversized response, or missing context also fails.
 
