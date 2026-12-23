@@ -13,7 +13,7 @@ Branch: rebuild/real-inference-handoff.
 - ApiKernel now depends on the storage interface.
 - public/index.php selects PostgreSQL when LUMI_DATABASE_DSN is set.
 - Vercel fails closed if the PostgreSQL DSN is missing; it does not silently use ephemeral SQLite.
-- Added /ready to check database readiness separately from /health liveness.
+- Added /ready to check database readiness separately from /health.
 - Added PostgreSQL integration tests for ordering, recent limits and user isolation.
 
 ### Vercel packaging
@@ -42,11 +42,20 @@ Branch: rebuild/real-inference-handoff.
 
 ## 2026-12-23 — Real inference acceptance probe
 
-- Added `scripts/live-inference-smoke.php`: two actual HTTP requests to a deployed Lumi Mini API, no fake transport or canned fallback.
-- The probe requires HTTP 200 and `mode=model`, checks a novel science answer, then checks that a follow-up recalls the phrase from the previous turn.
-- Added a manual GitHub Actions workflow at `.github/workflows/live-inference-smoke.yml`. It reads only the two dedicated secrets `LUMI_SMOKE_API_URL` and `LUMI_SMOKE_API_TOKEN`.
-- Added `rebuild/LIVE_INFERENCE_SMOKE.md` with setup, local command and strict PASS criteria.
-- This tooling makes the live check reproducible; it does not itself prove a live model response. The workflow has not been dispatched with real endpoint credentials.
+- Added scripts/live-inference-smoke.php: two actual HTTP requests to a deployed Lumi Mini API, no fake transport or canned fallback.
+- The probe requires HTTP 200 and mode=model, checks a novel science answer, then checks that a follow-up recalls the phrase from the previous turn.
+- Added a manual GitHub Actions workflow that reads only LUMI_SMOKE_API_URL and LUMI_SMOKE_API_TOKEN secrets.
+- This tooling makes the live check reproducible; it does not itself prove a live model response.
+
+## 2026-12-23 — Conversational behavior and live quality regression
+
+- Added php/Cognitive/SystemPrompt.php with a stronger default assistant contract for language/script matching, multi-turn context, directness, calibrated uncertainty, tool honesty and safe responses.
+- Config now uses this default prompt unless LUMI_SYSTEM_PROMPT explicitly overrides it; Orchestrator uses the same default when instantiated directly.
+- Added SystemPromptTest to guard the prompt contract.
+- Added scripts/live-quality-eval.php. It makes real API calls and checks Uzbek Latin response constraints, arithmetic, clarification behavior and exact multi-turn recall.
+- Extended the live inference workflow to run both the existing smoke probe and the new quality evaluation when the private endpoint secrets are configured.
+- Extended PHP CI triggers to include agent/** branches so isolated agent changes receive the normal PHP 8.2/8.3/8.4 and container checks.
+- Unit tests validate prompt wiring only. Live response quality remains NOT VERIFIED until the evaluator runs against a real configured model endpoint.
 
 ## Branch divergence
 
@@ -55,5 +64,5 @@ GitHub compare reports rebuild/real-inference-handoff is 92 commits ahead and 40
 ## Remaining blockers
 
 - No Vercel Preview or production PostgreSQL has been configured.
-- No inference endpoint/model ID or credentials have been configured.
+- No inference endpoint/model ID or credentials have been made available for this task.
 - No live model answer has been verified.
