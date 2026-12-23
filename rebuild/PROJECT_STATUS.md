@@ -34,9 +34,10 @@
 - Later adapter-test additions have passed PHP syntax checks locally but have not yet been run under PHPUnit.
 - Local syntax checks were run for `StreamHttpTransport.php` and `OpenAiCompatibleChatModelTest.php`; not every changed PHP file has been linted in this session.
 - Docker image build: not run; Docker daemon unavailable in the coordinator's execution environment.
-- PostgreSQL integration: test added, but not yet observed running in CI.
+- PostgreSQL integration: PASS in run `51328615273` (17 tests / 41 assertions across the suite).
 - Vercel Preview deployment: not done; no project authorization.
 - Live model inference: not done; no endpoint URL/model ID/credentials supplied.
+- Vercel commit status currently shows a build rate-limit failure; no successful Preview deployment is confirmed.
 
 ## Known blockers
 
