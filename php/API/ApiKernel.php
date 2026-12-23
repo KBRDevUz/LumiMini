@@ -7,7 +7,7 @@ namespace LumiMini\API;
 use LumiMini\Cognitive\InferenceException;
 use LumiMini\Cognitive\Orchestrator;
 use LumiMini\Context\ContextBuilder;
-use LumiMini\Memory\ConversationStore;
+use LumiMini\Memory\ConversationRepository;
 use LumiMini\Runtime\Config;
 use LumiMini\Safety\SafetyPolicy;
 use Throwable;
