@@ -75,6 +75,70 @@ final class OpenAiCompatibleChatModelTest extends TestCase
         $model->generate([['role' => 'user', 'content' => 'Hello']]);
     }
 
+    public function testRejectsOversizedResponseBody(): void
+    {
+        $transport = new class implements HttpTransport {
+            public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
+            {
+                return ['status' => 200, 'body' => str_repeat('x', 65537)];
+            }
+        };
+
+        $model = new OpenAiCompatibleChatModel('http://localhost:8080/v1', 'local', null, 5, $transport);
+        $this->expectException(InferenceException::class);
+        $model->generate([['role' => 'user', 'content' => 'Hello']]);
+    }
+
+    public function testRejectsInvalidJsonResponse(): void
+    {
+        $transport = new class implements HttpTransport {
+            public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
+            {
+                return ['status' => 200, 'body' => 'not-json'];
+            }
+        };
+
+        $model = new OpenAiCompatibleChatModel('http://localhost:8080/v1', 'local', null, 5, $transport);
+        $this->expectException(InferenceException::class);
+        $model->generate([['role' => 'user', 'content' => 'Hello']]);
+    }
+
+    public function testWrapsTransportFailureAsInferenceException(): void
+    {
+        $transport = new class implements HttpTransport {
+            public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
+            {
+                throw new \\RuntimeException('private transport detail');
+            }
+        };
+
+        $model = new OpenAiCompatibleChatModel('http://localhost:8080/v1', 'local', null, 5, $transport);
+        try {
+            $model->generate([['role' => 'user', 'content' => 'Hello']]);
+            self::fail('Expected inference failure.');
+        } catch (InferenceException $error) {
+            self::assertSame('Inference service request failed.', $error->getMessage());
+            self::assertStringNotContainsString('private transport detail', $error->getMessage());
+        }
+    }
+
+    public function testDoesNotSendAuthorizationHeaderWithoutApiKey(): void
+    {
+        $transport = new class implements HttpTransport {
+            public array $headers = [];
+
+            public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
+            {
+                $this->headers = $headers;
+                return ['status' => 200, 'body' => '{"choices":[{"message":{"content":"ok"}}]}'];
+            }
+        };
+
+        $model = new OpenAiCompatibleChatModel('http://localhost:8080/v1', 'local', null, 5, $transport);
+        self::assertSame('ok', $model->generate([['role' => 'user', 'content' => 'Hello']]));
+        self::assertArrayNotHasKey('Authorization', $transport->headers);
+    }
+
     public function testRejectsEmptyModelContent(): void
     {
         $transport = new class implements HttpTransport {
