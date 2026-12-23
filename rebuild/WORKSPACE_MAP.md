@@ -1,46 +1,58 @@
-# Workspaces and agent coordination
+# Workspace map and AI coordination
 
 Last updated: 2026-12-23
 
-## Current coordinator: ChatGPT (this work session)
+## Active coordinator — ChatGPT (GPT-6)
 
-- Work location: ChatGPT-hosted remote tool environment, not the user's Windows PC.
-- Repository access: GitHub connector/API. Changes are committed directly to `rebuild/real-inference-handoff`.
-- Local checkout: none is currently attached to this session.
-- Local shell access to the user's machine: none.
-- Inference server access: none configured or supplied.
-- GPU/model weights: no GPU runtime or model weights are attached to this session.
-- Can do: inspect repository files through GitHub, edit files and docs on the rebuild branch, add CI configuration, inspect GitHub workflow results when available.
-- Cannot claim: code ran on the user's PC, another AI's environment was inspected, or a real model inference call succeeded without a configured endpoint.
+- Where: ChatGPT-hosted remote tool environment.
+- Repository: KBRDevUz/LumiMini.
+- Branch: rebuild/real-inference-handoff.
+- Changes are made through the GitHub connector/API. This is not a local clone on the user's Windows PC.
+- An isolated execution container is available for syntax/utility checks; it is not the user's PC and currently has no Docker daemon or Composer.
+- Not available: user's local filesystem, Vercel project credentials, PostgreSQL credentials, inference endpoint, GPU/model weights.
+- Owns: PHP storage abstraction, PostgreSQL adapter, Vercel container packaging, CI tests and handoff documentation.
+- Latest work: PostgreSQL repository adapter, Vercel/FrankenPHP Docker files, Vercel environment selection, PostgreSQL CI integration tests. The latest CI result is not yet confirmed.
 
 ## Other AI agents
 
-No other agent's active workspace, runtime, or current task has been independently verified. Do not invent agent names, locations, completed tasks, or test results.
+No other AI agent's live workspace or active work has been verified. Their status is unknown, not "working". They must add a report below before being treated as active.
 
-Every additional agent must report its environment before substantial work:
-
-| Agent / model | Work environment | Branch / workspace | Assigned task | Status | Needs help from |
+| Agent | Environment | Branch | Task | Status | Help needed |
 |---|---|---|---|---|---|
-| ChatGPT (current session) | ChatGPT remote tools + GitHub API; no user-PC shell or model server | `rebuild/real-inference-handoff` | PHP core review, bounded HTTP transport, CI and handoff docs | In progress; live inference blocked | Project owner must provide/configure reachable inference endpoint, or assign a server-capable agent |
-| Other agents | Not reported | Not reported | Unassigned | Unknown | Must report environment and evidence |
+| ChatGPT coordinator | ChatGPT remote tools + GitHub API; not user's PC | rebuild/real-inference-handoff | PHP storage, PostgreSQL, Vercel container, CI, coordination docs | In progress; awaiting CI and external credentials | Owner must configure Vercel + PostgreSQL; inference endpoint still needed |
+| Other AI agents | Not reported | Not reported | Not assigned | Unknown | Report environment and accept one task |
 
-## Who needs help now?
+## Who needs help, and what kind?
 
-- **ChatGPT coordinator:** needs a real OpenAI-compatible inference endpoint and model ID to run live inference. A separate agent with access to a GPU/server could deploy this endpoint.
-- **PHP/core agent:** can proceed independently with adapter unit tests, API error handling, context/history tests and PHP compatibility. It does not need model weights for mock-based tests.
-- **Inference/runtime agent:** needed only if self-hosting weights is chosen. Must report hardware (CPU/GPU, RAM/VRAM, OS), runtime, model license, format and serving API before recommending a model.
-- **Project owner:** choose where the model should run and configure endpoint secrets safely. Never paste API keys into chat or commit them.
+### ChatGPT coordinator
+Can continue source code, tests, CI and docs. Cannot deploy to the user's Vercel account or test a live model without authorized credentials/endpoint. No help is needed for writing PHP; external access is the blocker.
 
-## Agent coordination rules
+### PHP / QA agent — optional
+Can independently review API behavior, storage abstraction, tests and security. No model weights required. Must use a separate branch and avoid the coordinator's files unless asked.
 
-1. One agent owns one task at a time.
-2. Read `rebuild/README.md`, `AI_HANDOFF.md`, and this file first.
-3. Use a separate branch and record starting commit SHA.
-4. Do not edit the same file concurrently.
-5. Report commit SHA, changed paths, commands, exit codes, test output and remaining risks.
-6. Coordinator reviews diffs before merging.
-7. Never share API keys, private prompts, user data or database contents in commits.
+### Deployment agent — useful
+Can inspect Vercel project setup and run Docker/Vercel Preview deployment if it has authorized account access. Needs Vercel project access and PostgreSQL, not model weights.
+
+### Inference agent — needed only for self-hosting
+Needs access to a Linux host or GPU/CPU machine. Must report CPU, RAM, GPU/VRAM, OS and disk before selecting GGUF weights. Owns inference service, model license check, auth, HTTPS and redacted live test.
+
+### Project owner
+Needs to create/connect Vercel and PostgreSQL resources and enter secrets privately in Vercel Project Settings. The owner does not need to write PHP to do this.
+
+## Coordination rules
+
+1. One owner per task; one agent per file set at a time.
+2. Read README.md, AI_HANDOFF.md, AGENT_TASKS.md and TEST_PLAN.md first.
+3. Work on a separate branch; record starting commit SHA.
+4. Do not push directly to main.
+5. Report commit SHA, changed paths, exact commands, exit codes, test logs and unresolved risks.
+6. Never put credentials, user conversations or private data in commits or reports.
+7. The coordinator reviews changes before integration.
 
 ## Evidence standard
 
-A file existing is not proof it works. A mock test is not live inference. HTTP 200 from `/health` is not proof that the model is loaded. A model is operational only after a novel prompt returns a meaningful generated answer with `mode=model`.
+- A committed file is not proof of runtime success.
+- A green syntax check is not a green PHPUnit suite.
+- A mock adapter test is not a live model test.
+- GET /health is only liveness; it does not prove database or inference readiness.
+- Real AI is verified only when a novel prompt returns a meaningful answer with mode=model.
