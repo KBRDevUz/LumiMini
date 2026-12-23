@@ -8,12 +8,15 @@ use RuntimeException;
 
 final class OpenAICompatibleChatModel implements ChatModel
 {
+    private readonly HttpTransport $transport;
+
     public function __construct(
         private readonly string $endpoint,
         private readonly string $model,
         private readonly ?string $apiKey = null,
         private readonly int $timeoutSeconds = 45,
         private readonly int $maxTokens = 512,
+        ?HttpTransport $transport = null,
     ) {
         if (!filter_var($endpoint, FILTER_VALIDATE_URL) || !in_array(parse_url($endpoint, PHP_URL_SCHEME), ['http', 'https'], true)) {
             throw new RuntimeException('The inference endpoint must be an absolute HTTP(S) URL.');
@@ -21,13 +24,17 @@ final class OpenAICompatibleChatModel implements ChatModel
         if ($model === '') {
             throw new RuntimeException('The inference model name is required.');
         }
+        $this->transport = $transport ?? new NativeHttpTransport();
     }
 
     public function generate(array $messages): string
     {
-        $headers = "Content-Type: application/json\r\nAccept: application/json\r\n";
+        $headers = [
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
+        ];
         if ($this->apiKey !== null && $this->apiKey !== '') {
-            $headers .= 'Authorization: Bearer ' . $this->apiKey . "\r\n";
+            $headers['Authorization'] = 'Bearer ' . $this->apiKey;
         }
 
         $body = json_encode([
@@ -38,29 +45,13 @@ final class OpenAICompatibleChatModel implements ChatModel
             'stream' => false,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
-        $context = stream_context_create(['http' => [
-            'method' => 'POST',
-            'header' => $headers,
-            'content' => $body,
-            'timeout' => $this->timeoutSeconds,
-            'ignore_errors' => true,
-        ], 'ssl' => [
-            'verify_peer' => true,
-            'verify_peer_name' => true,
-        ]]);
-
-        $raw = @file_get_contents($this->endpoint, false, $context);
-        if (!is_string($raw)) {
-            throw new RuntimeException('Inference endpoint could not be reached.');
-        }
-
-        $statusLine = $http_response_header[0] ?? '';
-        if (!preg_match('/\s(2\d\d)\s/', $statusLine)) {
+        $result = $this->transport->post($this->endpoint, $headers, $body, $this->timeoutSeconds);
+        if ($result['status'] < 200 || $result['status'] >= 300) {
             throw new RuntimeException('Inference endpoint returned an unsuccessful HTTP status.');
         }
 
         try {
-            $data = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+            $data = json_decode($result['body'], true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException $error) {
             throw new RuntimeException('Inference endpoint returned invalid JSON.', 0, $error);
         }
