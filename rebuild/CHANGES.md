@@ -54,7 +54,7 @@ Branch: rebuild/real-inference-handoff.
 - Require HTTPS for remote inference endpoints; plain HTTP is limited to `localhost`, `127.0.0.1` and `[::1]` for development.
 - Reject endpoint URLs containing embedded credentials, query parameters or fragments.
 - Added `tests/php/ConfigInferenceValidationTest.php` with 9 focused test methods covering valid and invalid configuration combinations.
-- Initial CI caught a PHP namespace escaping typo. It was corrected; the corrected code passed PHPUnit (26 tests, 55 assertions) in run 51333803922 and PHP 8.2/8.3/8.4 jobs in run 51333798921 on commit `4e9132f469b31bcf07c3f03b9681727e3fc45338`. The clean replay against the latest PR #8 head is being run on a separate branch.
+- Initial CI caught a PHP namespace escaping typo. It was corrected; the corrected code passed PHPUnit (26 tests, 55 assertions) in run 51333803922 and PHP 8.2/8.3/8.4 jobs in run 51333798921 on commit `4e9132f469b31bcf07c3f03b9681727e3fc45338`. The clean replay against the latest PR #8 head passed PHPUnit in run 51334318304 (26 tests, 55 assertions). PHP 8.2/8.3/8.4 and the FrankenPHP container build also passed on the same source changes in run 51333962391 on the parallel clean-replay branch.
 - This is configuration hardening only. It does not contact a live model and does not prove real inference.
 
 ## Branch divergence
